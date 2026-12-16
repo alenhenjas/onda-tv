@@ -95,7 +95,7 @@ The interface and voice search are currently in Italian; an English UI is on the
 
 4. Press the big **Install ONDA** button, then **Install** when Android asks.
 
-> Prefer the direct file? Type `https://github.com/alenhenjas/onda-tv/releases/latest/download/ONDA.apk` instead.
+> Prefer the direct file? Type `alenhenjas.github.io/onda-tv/ONDA.apk` instead.
 
 <img src="docs/images/qr_install.png" width="140" align="right" alt="QR code to the install page">
 
