@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, user-scalable=no">
+<link rel="stylesheet" href="glass.css">
+<style>
+  html, body { background: transparent !important; }
+  body { background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.55)) !important; }
+  .wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 70px;
+    opacity: 0; transform: scale(1.03); transition: opacity .16s linear, transform .22s cubic-bezier(.2,.8,.2,1); }
+  body.in .wrap { opacity: 1; transform: none; }
+
+  .addr { width: 1240px; height: 104px; border-radius: 52px; display: flex; align-items: center; gap: 22px; padding: 0 40px; }
+  .addr > svg { width: 34px; height: 34px; flex: none; color: var(--txt2); }
+  .addr .t { flex: 1; min-width: 0; }
+  .addr .t b { display: block; font-size: 29px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .addr .t small { display: block; font-size: 20px; color: var(--txt2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .addr input { flex: 1; font-size: 32px; font-weight: 500; display: none; caret-color: #8ab4ff; }
+  .addr.typing .t { display: none; }
+  .addr.typing input { display: block; }
+  .addr.focused { transform: scale(1.04); background: var(--glass-strong); }
+  .addr.focused > svg { color: #fff; }
+
+  .dock { display: flex; gap: 26px; padding: 34px 44px 30px; border-radius: 60px; }
+  .btn { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 128px; }
+  .btn .round { width: 104px; height: 104px; }
+  .btn .round svg { width: 42px; height: 42px; }
+  .btn .l { font-size: 19px; font-weight: 600; color: var(--txt2); text-align: center; line-height: 1.2; transition: color .2s; }
+  .btn.focused .round { transform: scale(1.12); background: rgba(255,255,255,.96); color: #0b0b0f;
+    box-shadow: 0 22px 50px rgba(0,0,0,.5), 0 0 40px rgba(150,190,255,.4); }
+  .btn.focused .l { color: #fff; }
+  .btn .round { transition: transform .14s cubic-bezier(.2,.8,.2,1), background-color .1s, color .1s; will-change: transform; }
+  .btn.focused { transform: none; box-shadow: none; border-color: transparent; }
+  .btn.off { opacity: .35; }
+  .btn.on .round { background: linear-gradient(145deg, rgba(10,132,255,.85), rgba(10,100,230,.7)); border-color: rgba(255,255,255,.4); }
+  .btn.on.focused .round { background: #fff; color: #0a84ff; }
+  .btn.fav.on .round svg { fill: currentColor; }
+
+  .tip { font-size: 21px; color: var(--txt2); font-weight: 500; }
+  .tip b { color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="addr glass f" id="addr">
+    <svg viewBox="0 0 24 24" id="lock"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <div class="t"><b id="title">—</b><small id="url"></small></div>
+    <input id="inp" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="go" placeholder="Cerca o digita un indirizzo">
+  </div>
+
+  <div class="dock glass" id="dock">
+    <div class="btn f" data-a="home"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></div><div class="l">Home</div></div>
+    <div class="btn f" data-a="back" id="bBack"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><div class="l">Indietro</div></div>
+    <div class="btn f" data-a="forward" id="bFwd"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div><div class="l">Avanti</div></div>
+    <div class="btn f" data-a="reload"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></div><div class="l">Ricarica</div></div>
+    <div class="btn fav f" data-a="fav" id="bFav"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="l" id="favL">Preferito</div></div>
+    <div class="btn f" data-a="voice"><div class="round glass"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></div><div class="l">Cerca a voce</div></div>
+    <div class="btn f" data-a="fullscreen"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div><div class="l">Schermo intero</div></div>
+    <div class="btn f" data-a="desktop" id="bDesk"><div class="round glass"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div><div class="l" id="deskL">Computer</div></div>
+    <div class="btn f" data-a="adblock" id="bAd"><div class="round glass"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div><div class="l">Blocco annunci</div></div>
+  </div>
+
+  <div class="tip">Premi <b>Indietro</b> per tornare alla pagina</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var M = window.OndaMenu || null;
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var cur = null, st = {};
+
+  function setFocus(el) { if (!el) return; if (cur) cur.classList.remove('focused'); cur = el; el.classList.add('focused'); }
+  function score(a, b, dir) {
+    var ca = { x: (a.left + a.right) / 2, y: (a.top + a.bottom) / 2 }, cb = { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 };
+    var ok, p, g, cd;
+    if (dir === 'right') { ok = cb.x > ca.x + 1; p = Math.max(0, b.left - a.right); g = Math.max(0, b.top - a.bottom, a.top - b.bottom); cd = Math.abs(cb.y - ca.y); }
+    else if (dir === 'left') { ok = cb.x < ca.x - 1; p = Math.max(0, a.left - b.right); g = Math.max(0, b.top - a.bottom, a.top - b.bottom); cd = Math.abs(cb.y - ca.y); }
+    else if (dir === 'down') { ok = cb.y > ca.y + 1; p = Math.max(0, b.top - a.bottom); g = Math.max(0, b.left - a.right, a.left - b.right); cd = Math.abs(cb.x - ca.x); }
+    else { ok = cb.y < ca.y - 1; p = Math.max(0, a.top - b.bottom); g = Math.max(0, b.left - a.right, a.left - b.right); cd = Math.abs(cb.x - ca.x); }
+    return ok ? p + g * 2.5 + cd * 0.3 : Infinity;
+  }
+  function move(dir) {
+    var list = $$('.f:not(.off)'), a = cur.getBoundingClientRect(), best = null, bs = Infinity;
+    list.forEach(function (e) { if (e === cur) return; var s = score(a, e.getBoundingClientRect(), dir); if (s < bs) { bs = s; best = e; } });
+    if (best) setFocus(best);
+  }
+  var inp = $('#inp'), addr = $('#addr');
+  function typing(on) {
+    addr.classList.toggle('typing', on);
+    if (on) { inp.value = ''; inp.focus(); if (M) M.showKeyboard(); }
+    else inp.blur();
+  }
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); var v = inp.value.trim(); if (v && M) M.action('go', v); }
+  });
+
+  window.ondaKey = function (k) {
+    var typingNow = document.activeElement === inp;
+    if (typingNow && (k === 'left' || k === 'right')) {
+      var p = Math.max(0, Math.min(inp.value.length, (inp.selectionStart || 0) + (k === 'left' ? -1 : 1)));
+      inp.setSelectionRange(p, p); return;
+    }
+    if (k === 'ok') {
+      if (cur === addr) { if (typingNow) { if (M) M.showKeyboard(); } else typing(true); return; }
+      if (cur.classList.contains('off')) return;
+      if (M) M.action(cur.dataset.a, '');
+      return;
+    }
+    if (typingNow) typing(false);
+    move(k);
+  };
+  window.ondaBack = function () {
+    if (document.activeElement === inp || addr.classList.contains('typing')) { typing(false); return true; }
+    return false;
+  };
+  window.menuInit = function (s) {
+    st = s || {};
+    $('#title').textContent = st.title || st.host || 'Pagina';
+    $('#url').textContent = st.url || '';
+    $('#lock').style.opacity = /^https:/.test(st.url || '') ? 1 : .4;
+    $('#bBack').classList.toggle('off', !st.canBack);
+    $('#bFwd').classList.toggle('off', !st.canFwd);
+    $('#bFav').classList.toggle('on', !!st.fav);
+    $('#favL').textContent = st.fav ? 'Nei preferiti' : 'Aggiungi preferito';
+    $('#bAd').classList.toggle('on', !!st.adblock);
+    $('#deskL').textContent = st.desktop ? 'Versione computer' : 'Versione mobile';
+    typing(false);
+    document.body.classList.remove('in'); void document.body.offsetWidth; document.body.classList.add('in');
+    setFocus(st.canBack ? $('#bBack') : $('[data-a="home"]'));
+  };
+  if (!M) window.menuInit({ title: 'Esempio', url: 'https://example.com/', canBack: true, adblock: true, desktop: true });
+})();
+</script>
+</body>
+</html>

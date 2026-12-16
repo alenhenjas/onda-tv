@@ -1,0 +1,18 @@
+# build
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# generated content-blocking assets (rebuilt by tools/build_filters.py)
+app/src/main/assets/adhosts.txt
+app/src/main/assets/filters/
+tools/.cache/
+
+# signing secrets: NEVER commit
+*.jks
+*.keystore
+keystore.properties

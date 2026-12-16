@@ -1,0 +1,84 @@
+{
+  "_note": "Measured on a TCL 50Q7C (Google TV, Android 14, MediaTek MT5896) on 2026-12-16 via adb (dumpsys gfxinfo). APK sizes from unzip -l of the 1.0.0 release.",
+  "home_frame_time": [
+    {
+      "label": "Baseline\n(live blur, big shadows)",
+      "p50": 30,
+      "p90": 34
+    },
+    {
+      "label": "Small shadows,\nno drop-shadow filters",
+      "p50": 20,
+      "p90": 32
+    },
+    {
+      "label": "Experiment:\nno compositor layers",
+      "p50": 32,
+      "p90": 77
+    },
+    {
+      "label": "1.0.0\n(layers restored)",
+      "p50": 19,
+      "p90": 20
+    }
+  ],
+  "youtube_ad_requests_3_videos": {
+    "without_pruning": 5,
+    "with_pruning": 0
+  },
+  "smarttube_4k_test": {
+    "resolution": "3840x2160",
+    "fps": 60,
+    "codec": "AV1 (c2.mtk.av1.decoder, hardware)",
+    "bitrate_mbps": 26,
+    "display": "3840x2160@60"
+  },
+  "apk_composition": [
+    {
+      "name": "Domain blocklist (adhosts.txt)",
+      "bytes": 5072737
+    },
+    {
+      "name": "App code (classes.dex)",
+      "bytes": 2710320
+    },
+    {
+      "name": "Site-specific cosmetic rules",
+      "bytes": 696394
+    },
+    {
+      "name": "Generic cosmetic CSS",
+      "bytes": 518296
+    },
+    {
+      "name": "Inter font (2 subsets)",
+      "bytes": 133532
+    },
+    {
+      "name": "UI: HTML / CSS / JS",
+      "bytes": 123973
+    },
+    {
+      "name": "Network path rules",
+      "bytes": 56752
+    }
+  ],
+  "blocking_layers": [
+    {
+      "name": "Blocked domains",
+      "count": 258320
+    },
+    {
+      "name": "Site-specific hiding rules",
+      "count": 19439
+    },
+    {
+      "name": "Generic hiding selectors",
+      "count": 13457
+    },
+    {
+      "name": "URL / path rules",
+      "count": 1918
+    }
+  ]
+}

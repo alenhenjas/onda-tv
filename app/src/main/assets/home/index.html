@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, user-scalable=no">
+<title>ONDA</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  header { position: absolute; top: 56px; left: 96px; right: 96px; height: 100px; display: flex; align-items: center; justify-content: space-between; }
+  .clock #time { font-size: 64px; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
+  .clock #date { font-size: 22px; color: var(--txt2); margin-top: 8px; text-transform: capitalize; font-weight: 500; }
+  .brand { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 22px; }
+  .brand img { height: 74px; }
+  .brand img.wm { height: 34px; }
+
+  main { position: absolute; top: 250px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+
+  .srow { display: flex; align-items: center; gap: 22px; }
+  .mic { width: 112px; height: 112px; }
+  .mic svg { width: 46px; height: 46px; }
+  .mic.listening { background: linear-gradient(145deg,#ff375f,#ff2d55); border-color: rgba(255,255,255,.6); animation: lis 1s ease-in-out infinite alternate; }
+  @keyframes lis { to { box-shadow: 0 0 0 16px rgba(255,55,95,.18), 0 0 60px rgba(255,55,95,.5); } }
+  .search { width: 1100px; height: 112px; border-radius: 56px; display: flex; align-items: center; padding: 0 22px 0 44px; gap: 24px; }
+  .search > svg { width: 42px; height: 42px; color: var(--txt2); flex: none; }
+  .search input { flex: 1; height: 100%; font-size: 34px; font-weight: 500; letter-spacing: -.01em; caret-color: #8ab4ff; }
+  .search input::placeholder { color: var(--txt3); }
+  .search .engine { flex: none; height: 64px; padding: 0 26px; border-radius: 32px; display: flex; align-items: center;
+    font-size: 21px; font-weight: 600; color: var(--txt2); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  .search.focused { transform: scale(1.04); border-color: rgba(255,255,255,.85);
+    background: var(--glass-strong); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), 0 14px 30px rgba(0,0,0,.4); }
+  .search.focused > svg { color: #fff; }
+
+  .sugg { width: 1100px; min-height: 0; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  .sugg .chip svg { width: 22px; height: 22px; color: var(--txt2); }
+  .sugg .chip.focused svg { color: #0b0b0f; }
+
+  .favs { width: 1600px; margin-top: 64px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 0 22px 26px; }
+  .sec-head h2 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+  .sec-head .pill { height: 56px; font-size: 21px; padding: 0 26px; }
+
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 34px; justify-items: center; }
+  .tile { width: 196px; display: flex; flex-direction: column; align-items: center; gap: 16px; background: none; border: 0; }
+  .tile .ic { width: 168px; height: 168px; border-radius: 42px; display: grid; place-items: center; overflow: hidden;
+    transition: transform .14s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+  .tile .ic img { width: 92px; height: 92px; border-radius: 22px; position: relative; z-index: 1;
+    }
+  .tile .ic .mono { position: absolute; inset: 0; display: grid; place-items: center; font-size: 76px; font-weight: 700;
+    letter-spacing: -.04em; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.25); }
+  .tile .ic .mono::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 70% at 20% 0%, rgba(255,255,255,.35), transparent 55%); }
+  .tile .lbl { font-size: 23px; font-weight: 600; color: var(--txt2); max-width: 196px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: transform .14s cubic-bezier(.2,.8,.2,1); }
+  .tile.focused { transform: none; box-shadow: none; }
+  .tile.focused .ic { transform: scale(1.13) translateY(-6px); border-color: rgba(255,255,255,.9);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7), 0 14px 28px rgba(0,0,0,.5); }
+  .tile.focused .lbl { color: #fff; transform: translateY(8px); }
+  .tile.fixed .ic.speed { background: radial-gradient(circle at 30% 20%, rgba(120,210,255,.55), rgba(20,90,255,.45) 55%, rgba(10,30,120,.5)); }
+  .tile.fixed .ic svg { width: 92px; height: 92px; color: #fff; stroke-width: 2.2; filter: drop-shadow(0 4px 14px rgba(0,40,140,.6)); position: relative; z-index: 1; }
+  .tile.add .ic svg { width: 64px; height: 64px; color: rgba(255,255,255,.8); stroke-width: 1.8; }
+  .tile.add .ic { background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border-style: dashed; }
+
+  /* modalità modifica: icone che "tremano" come su iOS */
+  body.editing .tile:not(.add):not(.fixed) .ic { animation: wob .32s ease-in-out infinite alternate; }
+  body.editing .tile:not(.add):nth-child(2n) .ic { animation-delay: -.16s; }
+  body.editing .tile.focused .ic { animation: none; }
+  @keyframes wob { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+  .badge { position: absolute; top: 10px; left: 10px; width: 40px; height: 40px; border-radius: 50%; z-index: 2;
+    background: rgba(60,60,70,.8); border: 1.5px solid rgba(255,255,255,.4); display: none; place-items: center; }
+  .badge svg { width: 22px; height: 22px; stroke-width: 3; }
+  body.editing .tile:not(.add):not(.fixed) .badge { display: grid; }
+
+  .vscrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(2,6,20,.45);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  .vscrim.open { opacity: 1; }
+  .vcard { -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); width: 1000px; border-radius: 56px; padding: 64px 60px 58px; display: flex; flex-direction: column; align-items: center; gap: 26px;
+    background: linear-gradient(145deg, rgba(40,60,120,.55), rgba(15,22,50,.55)); transform: scale(.94); transition: transform .4s var(--ease); }
+  .vscrim.open .vcard { transform: none; }
+  .orb { --l: 0; width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center; position: relative;
+    background: radial-gradient(circle at 35% 25%, #9fe0ff, #2f7bff 55%, #1a2fb0);
+    box-shadow: 0 0 calc(40px + var(--l) * 90px) rgba(60,160,255,.75), inset 0 2px 0 rgba(255,255,255,.6);
+    transform: scale(calc(1 + var(--l) * .22)); transition: transform .09s linear, box-shadow .09s linear; }
+  .orb svg { width: 74px; height: 74px; color: #fff; stroke-width: 2; }
+  .orb::before, .orb::after { content: ''; position: absolute; inset: -16px; border-radius: 50%; border: 2px solid rgba(120,190,255,.45); animation: ring 2s ease-out infinite; }
+  .orb::after { animation-delay: 1s; }
+  @keyframes ring { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+  .vscrim.thinking .orb { animation: think 1s ease-in-out infinite alternate; }
+  @keyframes think { to { filter: hue-rotate(40deg) brightness(1.2); } }
+  .vscrim.error .orb { background: radial-gradient(circle at 35% 25%, #ffb3c1, #ff375f 60%, #b0123a); box-shadow: 0 0 50px rgba(255,55,95,.6); }
+  .vscrim.error .orb::before, .vscrim.error .orb::after { display: none; }
+  .vstate { font-size: 26px; font-weight: 600; color: var(--txt2); text-transform: uppercase; letter-spacing: .12em; }
+  .vtext { font-size: 52px; font-weight: 600; letter-spacing: -.02em; text-align: center; min-height: 64px; max-width: 880px; line-height: 1.2; }
+  .vtext.dim { color: var(--txt3); font-size: 34px; font-weight: 500; }
+  .hint { position: absolute; bottom: 44px; left: 0; right: 0; text-align: center; font-size: 20px; color: var(--txt3); font-weight: 500; }
+  .hint b { color: var(--txt2); font-weight: 600; }
+
+  .list { display: flex; flex-direction: column; gap: 14px; }
+  .list .action { justify-content: flex-start; display: flex; align-items: center; gap: 18px; width: 100%; }
+  .list .action svg { width: 30px; height: 30px; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .setrow > span { font-size: 26px; font-weight: 500; }
+  .setrow:last-of-type { border-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header>
+  <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
+  <div class="brand"><img src="logo.png" alt=""><img src="wordmark.png" alt="ONDA" class="wm"></div>
+  <button class="f round glass" id="btnSettings" aria-label="Impostazioni">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="srow">
+  <form id="searchForm" class="search glass f" autocomplete="off" onsubmit="return false">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <input id="q" type="text" inputmode="search" enterkeyhint="go" spellcheck="false" autocapitalize="off" placeholder="Cerca o digita un indirizzo">
+    <div class="engine" id="engineBadge">Google</div>
+  </form>
+  <button class="f round glass mic" id="btnMic" aria-label="Cerca con la voce">
+    <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+  </button>
+  </div>
+  <div class="sugg" id="sugg"></div>
+
+  <section class="favs">
+    <div class="sec-head">
+      <h2>Preferiti</h2>
+      <button class="f pill glass" id="btnEdit">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Modifica</span>
+      </button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<div class="hint" id="hint">Tieni premuto <b>Indietro</b> durante la navigazione per aprire il menu</div>
+
+<div class="vscrim" id="vscrim">
+  <div class="vcard glass">
+    <div class="orb" id="orb"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></div>
+    <div class="vstate" id="vstate">Ti ascolto…</div>
+    <div class="vtext" id="vtext">Parla nel microfono del telecomando</div>
+  </div>
+</div>
+<div class="scrim" id="scrim"><div class="sheet glass" id="sheet"></div></div>
+<div class="toast glass" id="toast"></div>
+
+<script src="home.js"></script>
+</body>
+</html>

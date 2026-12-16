@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, user-scalable=no">
+<title>Speedtest · ONDA</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  header { position: absolute; top: 56px; left: 96px; right: 96px; height: 90px; display: flex; align-items: center; gap: 30px; }
+  header h1 { font-size: 46px; font-weight: 700; letter-spacing: -.03em; }
+  header h1 span { color: var(--txt2); font-weight: 500; }
+  .isp { margin-left: auto; text-align: right; }
+  .isp b { display: block; font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .isp small { font-size: 20px; color: var(--txt2); }
+
+  /* tachimetro */
+  .gauge-wrap { position: absolute; left: 150px; top: 200px; width: 760px; height: 760px; }
+  .gauge-wrap svg.g { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .g .track { stroke: rgba(255,255,255,.10); stroke-width: 34; fill: none; stroke-linecap: round; }
+  .g .bar { stroke: url(#grad); stroke-width: 34; fill: none; stroke-linecap: round; filter: drop-shadow(0 0 18px rgba(40,170,255,.65)); transition: stroke-dashoffset .18s linear; }
+  .g .bar.up { stroke: url(#grad2); filter: drop-shadow(0 0 18px rgba(160,110,255,.65)); }
+  .g text { fill: rgba(235,235,245,.55); font-size: 22px; font-weight: 600; font-family: Inter, sans-serif; text-anchor: middle; dominant-baseline: middle; }
+  .g .needle { transition: transform .18s linear; transform-origin: 380px 380px; }
+  .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .readout { opacity: 0; transition: opacity .3s; }
+  .running .readout, .done .readout { opacity: 1; }
+  .readout .phase { font-size: 24px; font-weight: 600; color: var(--txt2); text-transform: uppercase; letter-spacing: .14em; display: flex; gap: 12px; align-items: center; justify-content: center; }
+  .readout .phase svg { width: 26px; height: 26px; }
+  .readout .num { font-size: 150px; font-weight: 250; letter-spacing: -.05em; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .readout .unit { font-size: 26px; color: var(--txt2); font-weight: 500; margin-top: 4px; }
+
+  .go { width: 300px; height: 300px; border-radius: 50%; display: grid; place-items: center; font-size: 64px; font-weight: 800; letter-spacing: .06em;
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: transform .3s var(--ease), opacity .3s, box-shadow .3s;
+    background: radial-gradient(circle at 35% 25%, rgba(120,200,255,.45), rgba(20,90,255,.25) 60%, rgba(10,40,140,.25)); }
+  .go::after { content: ''; position: absolute; inset: -18px; border-radius: 50%; border: 2px solid rgba(90,180,255,.35); animation: pulse 2.4s ease-out infinite; }
+  @keyframes pulse { from { transform: scale(.95); opacity: .9; } to { transform: scale(1.18); opacity: 0; } }
+  .go.focused { transform: translate(-50%, -50%) scale(1.08); background: radial-gradient(circle at 35% 25%, #fff, #dbe9ff 70%); color: #0a3cff;
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 90px rgba(80,170,255,.6); }
+  .running .go { opacity: 0; transform: translate(-50%, -50%) scale(.6); pointer-events: none; }
+  .done .go { width: 150px; height: 150px; font-size: 26px; top: auto; bottom: 0; transform: translate(-50%, 0); }
+  .done .go.focused { transform: translate(-50%, 0) scale(1.08); }
+  .done .go::after { display: none; }
+
+  /* colonna risultati */
+  .side { position: absolute; right: 96px; top: 210px; width: 760px; display: flex; flex-direction: column; gap: 22px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .card { border-radius: 36px; padding: 28px 32px; min-height: 220px; position: relative; overflow: hidden; }
+  .card .lbl, .card .val { position: relative; z-index: 1; }
+  .card .lbl { font-size: 20px; font-weight: 600; color: var(--txt2); display: flex; gap: 10px; align-items: center; text-transform: uppercase; letter-spacing: .08em; }
+  .card .lbl svg { width: 26px; height: 26px; }
+  .card .val { font-size: 72px; font-weight: 300; letter-spacing: -.04em; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .card .val small { font-size: 22px; color: var(--txt2); font-weight: 500; letter-spacing: 0; margin-left: 8px; }
+  .card svg.spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 56px; opacity: .85; }
+  .card.dl .lbl svg { color: #4cc3ff; }
+  .card.ul .lbl svg { color: #b48cff; }
+  .card.active { border-color: rgba(255,255,255,.6); }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .mini .card { min-height: 0; padding: 22px 30px; }
+  .mini .card .val { font-size: 46px; margin-top: 6px; }
+
+  .info { border-radius: 36px; padding: 26px 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 30px; }
+  .info div small { display: block; font-size: 18px; color: var(--txt3); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+  .info div b { display: block; font-size: 24px; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .hist { border-radius: 36px; padding: 22px 32px; }
+  .hist h3 { font-size: 20px; color: var(--txt2); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+  .hist table { width: 100%; border-collapse: collapse; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .hist td { padding: 7px 0; color: var(--txt2); }
+  .hist td:not(:first-child) { text-align: right; color: var(--txt); font-weight: 500; }
+  .hist .empty { color: var(--txt3); font-size: 21px; }
+
+  .msg { position: absolute; left: 150px; width: 760px; top: 1000px; text-align: center; font-size: 22px; color: var(--txt2); }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header>
+  <button class="f pill glass" id="bHome"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Home</button>
+  <h1>Speedtest <span>· ONDA</span></h1>
+  <div class="isp"><b id="isp">Rilevamento rete…</b><small id="ip">&nbsp;</small></div>
+</header>
+
+<div class="gauge-wrap" id="gw">
+  <svg class="g" viewBox="0 0 760 760">
+    <defs>
+      <linearGradient id="grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1d5bff"/><stop offset=".6" stop-color="#22a6ff"/><stop offset="1" stop-color="#7cf0ff"/></linearGradient>
+      <linearGradient id="grad2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5b3dff"/><stop offset=".6" stop-color="#9b6bff"/><stop offset="1" stop-color="#e0a8ff"/></linearGradient>
+    </defs>
+    <path class="track" id="track"/>
+    <path class="bar" id="bar"/>
+    <g id="ticks"></g>
+  </svg>
+  <div class="center readout">
+    <div class="phase" id="phase">Download</div>
+    <div class="num" id="num">0</div>
+    <div class="unit" id="unit">Mbps</div>
+  </div>
+  <button class="go f glass" id="go">VIA</button>
+</div>
+<div class="msg" id="msg">Server scelto in automatico in base alla tua posizione</div>
+
+<div class="side">
+  <div class="cards">
+    <div class="card glass dl" id="cDl">
+      <div class="lbl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/></svg>Download</div>
+      <div class="val" id="vDl">—<small>Mbps</small></div>
+      <svg class="spark" id="sDl" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card glass ul" id="cUl">
+      <div class="lbl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 17V7M8 11l4-4 4 4"/></svg>Upload</div>
+      <div class="val" id="vUl">—<small>Mbps</small></div>
+      <svg class="spark" id="sUl" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+    </div>
+  </div>
+  <div class="mini">
+    <div class="card glass"><div class="lbl">Ping</div><div class="val" id="vPing">—<small>ms</small></div></div>
+    <div class="card glass"><div class="lbl">Jitter</div><div class="val" id="vJit">—<small>ms</small></div></div>
+  </div>
+  <div class="info glass">
+    <div><small>Server</small><b id="srv">—</b></div>
+    <div><small>La tua posizione</small><b id="loc">—</b></div>
+    <div><small>Protocollo</small><b id="proto">—</b></div>
+    <div><small>Data</small><b id="when">—</b></div>
+  </div>
+  <div class="hist glass"><h3>Test precedenti</h3><div id="hist"></div></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var B = window.OndaBridge || null;
+  var $ = function (s) { return document.querySelector(s); };
+  var BASE = 'https://speed.cloudflare.com';
+  var gw = $('#gw');
+
+  // ---------------- tachimetro (scala tipo ookla, non lineare) ----------------
+  var CX = 380, CY = 380, R = 300, A0 = 135, SPAN = 270;
+  var TICKS = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
+  function pt(a, r) { var t = (a - 90) * Math.PI / 180; return [CX + r * Math.cos(t), CY + r * Math.sin(t)]; }
+  function arc(a1, a2, r) {
+    var p1 = pt(a1, r), p2 = pt(a2, r), large = (a2 - a1) > 180 ? 1 : 0;
+    return 'M' + p1[0] + ' ' + p1[1] + ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + p2[0] + ' ' + p2[1];
+  }
+  // angolo svg: 0 = alto; l'arco va da -135° a +135°
+  var START = -135;
+  function frac(v) {
+    if (v <= 0) return 0;
+    for (var i = 1; i < TICKS.length; i++) {
+      if (v <= TICKS[i]) return (i - 1 + (v - TICKS[i - 1]) / (TICKS[i] - TICKS[i - 1])) / (TICKS.length - 1);
+    }
+    return 1;
+  }
+  var track = $('#track'), bar = $('#bar');
+  track.setAttribute('d', arc(START, START + SPAN, R));
+  bar.setAttribute('d', arc(START, START + SPAN, R));
+  var LEN = R * SPAN * Math.PI / 180;
+  bar.style.strokeDasharray = LEN;
+  bar.style.strokeDashoffset = LEN;
+  var tk = '';
+  TICKS.forEach(function (t, i) {
+    var a = START + SPAN * i / (TICKS.length - 1), p = pt(a, R - 62);
+    tk += '<text x="' + p[0] + '" y="' + p[1] + '">' + t + '</text>';
+  });
+  $('#ticks').innerHTML = tk;
+  function setGauge(v) {
+    bar.style.strokeDashoffset = LEN * (1 - frac(v));
+    $('#num').textContent = v >= 100 ? Math.round(v) : v.toFixed(v >= 10 ? 1 : 2);
+  }
+
+  // ---------------- grafici ----------------
+  function spark(el, data, color) {
+    if (!data.length) { el.innerHTML = ''; return; }
+    var max = Math.max.apply(null, data) || 1, n = data.length;
+    var pts = data.map(function (v, i) { return (i / Math.max(1, n - 1) * 300).toFixed(1) + ',' + (68 - v / max * 58).toFixed(1); });
+    el.innerHTML = '<defs><linearGradient id="f' + el.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".45"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<polygon points="0,70 ' + pts.join(' ') + ' 300,70" fill="url(#f' + el.id + ')"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
+  }
+  function fmt(v) { return v >= 100 ? Math.round(v) : v.toFixed(1); }
+
+  // ---------------- info rete ----------------
+  window.ondaOnNetInfo = function (m) {
+    if (!m || !m.asOrganization) return;
+    $('#isp').textContent = m.asOrganization;
+    $('#ip').textContent = 'IP ' + m.clientIp;
+    $('#loc').textContent = [m.city, m.region].filter(Boolean).join(', ') || m.country || '—';
+    if (m.colo) $('#srv').textContent = 'Cloudflare · ' + (m.colo.city || '') + ' (' + m.colo.iata + ')';
+    $('#proto').textContent = m.httpProtocol || '—';
+  };
+  if (B && B.netInfo) B.netInfo();
+  setTimeout(function () { if (/Rilevamento/.test($('#isp').textContent)) $('#isp').textContent = 'Connessione internet'; }, 7000);
+
+  // ---------------- misure ----------------
+  var abort = false, running = false, ctrls = [];
+  function nocache(u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Math.random().toString(36).slice(2); }
+
+  function readMeta(res) {
+    // fallback se l'app non ha dato le info: header esposti da cloudflare
+    if ($('#srv').textContent !== '—') return;
+    var colo = res.headers.get('cf-meta-colo'), city = res.headers.get('cf-meta-city'), ip = res.headers.get('cf-meta-ip');
+    if (colo) $('#srv').textContent = 'Cloudflare · ' + colo;
+    if (city) $('#loc').textContent = city;
+    if (ip && $('#ip').textContent.trim() === '') $('#ip').textContent = 'IP ' + ip;
+  }
+
+  async function ping() {
+    var samples = [];
+    $('#phase').innerHTML = 'Ping'; $('#unit').textContent = 'ms';
+    for (var i = 0; i < 22 && !abort; i++) {
+      var t = performance.now();
+      var r = await fetch(nocache(BASE + '/__down?bytes=0'), { cache: 'no-store' });
+      await r.arrayBuffer();
+      var d = performance.now() - t;
+      if (i === 0) { readMeta(r); continue; } // la prima apre la connessione
+      samples.push(d);
+      $('#num').textContent = Math.round(d);
+    }
+    var s = samples.slice().sort(function (a, b) { return a - b; });
+    var med = s[Math.floor(s.length / 2)] || 0, jit = 0;
+    for (var j = 1; j < samples.length; j++) jit += Math.abs(samples[j] - samples[j - 1]);
+    jit = samples.length > 1 ? jit / (samples.length - 1) : 0;
+    return { ping: med, jitter: jit };
+  }
+
+  // misura generica: bytes contati nel tempo, scartando i primi 2 s (avvio lento di tcp)
+  function meter(onLive) {
+    var t0 = performance.now(), total = 0, samples = [], lastT = t0, lastB = 0, window1 = [];
+    return {
+      add: function (n) { total += n; },
+      tick: function () {
+        var now = performance.now(), dt = (now - lastT) / 1000;
+        if (dt <= 0) return;
+        window1.push({ t: now, b: total });
+        while (window1.length && now - window1[0].t > 1200) window1.shift();
+        var w0 = window1[0], mbps = w0 && now > w0.t ? (total - w0.b) * 8 / ((now - w0.t) / 1000) / 1e6 : 0;
+        samples.push(mbps); lastT = now; lastB = total;
+        onLive(mbps, samples);
+        if (now - t0 >= 2000 && this.mark == null) this.mark = { t: now, b: total };
+      },
+      result: function () {
+        var now = performance.now(), m = this.mark || { t: t0, b: 0 };
+        return (total - m.b) * 8 / Math.max(0.001, (now - m.t) / 1000) / 1e6;
+      },
+      samples: samples,
+      elapsed: function () { return performance.now() - t0; }
+    };
+  }
+
+  async function download(sec, streams) {
+    $('#phase').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Download'; $('#unit').textContent = 'Mbps';
+    bar.classList.remove('up'); $('#cDl').classList.add('active');
+    var m = meter(function (v, s) { setGauge(v); spark($('#sDl'), s, '#4cc3ff'); });
+    var iv = setInterval(function () { m.tick(); }, 200);
+    var stop = false;
+    async function stream() {
+      while (!stop && !abort) {
+        var c = new AbortController(); ctrls.push(c);
+        try {
+          var r = await fetch(nocache(BASE + '/__down?bytes=50000000'), { cache: 'no-store', signal: c.signal });
+          var rd = r.body.getReader();
+          while (true) {
+            var x = await rd.read();
+            if (x.done) break;
+            m.add(x.value.length);
+            if (stop || abort) { c.abort(); break; }
+          }
+        } catch (e) { if (!stop && !abort) await new Promise(function (r) { setTimeout(r, 200); }); }
+      }
+    }
+    var ps = [];
+    for (var i = 0; i < streams; i++) ps.push(stream());
+    await new Promise(function (r) { setTimeout(r, sec * 1000); });
+    stop = true; ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} }); ctrls = [];
+    clearInterval(iv); m.tick();
+    var res = m.result();
+    await Promise.race([Promise.all(ps), new Promise(function (r) { setTimeout(r, 800); })]);
+    $('#cDl').classList.remove('active');
+    return { mbps: res, samples: m.samples.slice() };
+  }
+
+  var upBlob = null;
+  function payload() {
+    if (upBlob) return upBlob;
+    var n = 2 * 1024 * 1024, a = new Uint8Array(n);
+    for (var i = 0; i < n; i += 65536) crypto.getRandomValues(a.subarray(i, Math.min(n, i + 65536)));
+    return (upBlob = new Blob([a]));
+  }
+
+  async function upload(sec, streams) {
+    $('#phase').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Upload'; $('#unit').textContent = 'Mbps';
+    bar.classList.add('up'); setGauge(0); $('#cUl').classList.add('active');
+    var m = meter(function (v, s) { setGauge(v); spark($('#sUl'), s, '#b48cff'); });
+    var iv = setInterval(function () { m.tick(); }, 200);
+    var stop = false, xhrs = [], blob = payload();
+    function one() {
+      return new Promise(function (resolve) {
+        var x = new XMLHttpRequest(), sent = 0;
+        xhrs.push(x);
+        x.open('POST', nocache(BASE + '/__up'));
+        x.upload.onprogress = function (e) { m.add(e.loaded - sent); sent = e.loaded; };
+        x.onloadend = function () { if (sent < blob.size && x.status >= 200 && x.status < 300) m.add(blob.size - sent); resolve(); };
+        x.send(blob);
+      });
+    }
+    async function stream() { while (!stop && !abort) await one(); }
+    var ps = [];
+    for (var i = 0; i < streams; i++) ps.push(stream());
+    await new Promise(function (r) { setTimeout(r, sec * 1000); });
+    stop = true; clearInterval(iv); m.tick();
+    var res = m.result();
+    xhrs.forEach(function (x) { try { x.abort(); } catch (e) {} });
+    $('#cUl').classList.remove('active');
+    return { mbps: res, samples: m.samples.slice() };
+  }
+
+  // ---------------- cronologia ----------------
+  function loadHist() { try { return JSON.parse(localStorage.getItem('onda_speed') || '[]'); } catch (e) { return []; } }
+  function renderHist() {
+    var h = loadHist();
+    if (!h.length) { $('#hist').innerHTML = '<div class="empty">Nessun test ancora: premi VIA</div>'; return; }
+    $('#hist').innerHTML = '<table>' + h.slice(0, 4).map(function (r) {
+      var d = new Date(r.t);
+      return '<tr><td>' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) +
+        '</td><td>↓ ' + fmt(r.dl) + '</td><td>↑ ' + fmt(r.ul) + '</td><td>' + Math.round(r.ping) + ' ms</td></tr>';
+    }).join('') + '</table>';
+  }
+  renderHist();
+
+  // ---------------- esecuzione ----------------
+  async function run() {
+    if (running) return;
+    running = true; abort = false;
+    document.body.classList.remove('done'); gw.classList.add('running');
+    ['#vDl', '#vUl'].forEach(function (s) { $(s).innerHTML = '—<small>Mbps</small>'; });
+    $('#vPing').innerHTML = '—<small>ms</small>'; $('#vJit').innerHTML = '—<small>ms</small>';
+    spark($('#sDl'), [], ''); spark($('#sUl'), [], '');
+    $('#msg').textContent = 'Test in corso… premi Indietro per annullare';
+    try {
+      var p = await ping();
+      if (abort) throw 0;
+      $('#vPing').innerHTML = Math.round(p.ping) + '<small>ms</small>';
+      $('#vJit').innerHTML = p.jitter.toFixed(1) + '<small>ms</small>';
+      var d = await download(10, 6);
+      if (abort) throw 0;
+      $('#vDl').innerHTML = fmt(d.mbps) + '<small>Mbps</small>'; spark($('#sDl'), d.samples, '#4cc3ff');
+      var u = await upload(10, 4);
+      if (abort) throw 0;
+      $('#vUl').innerHTML = fmt(u.mbps) + '<small>Mbps</small>'; spark($('#sUl'), u.samples, '#b48cff');
+      setGauge(d.mbps); bar.classList.remove('up');
+      $('#phase').innerHTML = 'Download'; $('#unit').textContent = 'Mbps';
+      var now = Date.now();
+      $('#when').textContent = new Date(now).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      var h = loadHist(); h.unshift({ t: now, dl: d.mbps, ul: u.mbps, ping: p.ping, jit: p.jitter });
+      localStorage.setItem('onda_speed', JSON.stringify(h.slice(0, 20)));
+      renderHist();
+      $('#msg').textContent = 'Test completato';
+      gw.classList.remove('running'); document.body.classList.add('done'); gw.classList.add('done');
+      $('#go').textContent = 'RIPETI';
+    } catch (e) {
+      gw.classList.remove('running'); setGauge(0);
+      $('#msg').textContent = abort ? 'Test annullato' : 'Connessione non disponibile, riprova';
+    }
+    running = false;
+    setFocus($('#go'));
+  }
+
+  // ---------------- telecomando ----------------
+  var cur = null;
+  function setFocus(el) { if (cur) cur.classList.remove('focused'); cur = el; el.classList.add('focused'); }
+  window.ondaKey = function (k) {
+    if (running) return;
+    if (k === 'ok') { cur.click(); return; }
+    if (k === 'up' || k === 'left') setFocus($('#bHome'));
+    else if (k === 'down' || k === 'right') setFocus($('#go'));
+  };
+  window.ondaBack = function () {
+    if (running) { abort = true; ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} }); return true; }
+    window.history.length > 1 ? window.history.back() : (location.href = 'index.html');
+    return true;
+  };
+  $('#go').addEventListener('click', run);
+  $('#bHome').addEventListener('click', function () { window.history.length > 1 ? window.history.back() : (location.href = 'index.html'); });
+  if (!B) document.addEventListener('keydown', function (e) {
+    var m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok' }[e.key];
+    if (m) { e.preventDefault(); window.ondaKey(m); } else if (e.key === 'Escape') window.ondaBack();
+  });
+  setFocus($('#go'));
+})();
+</script>
+</body>
+</html>
