@@ -129,7 +129,7 @@ sequenceDiagram
     A->>C: start frame loop
     loop every vsync
         C->>A: doFrame(t)
-        A->>A: speed = min(1500, 260 + 2400·held) dp/s, step = speed·dt
+        A->>A: speed = 140 dp/s for 0.25 s, then up to 1200 dp/s; step = speed·dt
         A->>V: moveTo(x, y)
         A->>W: MotionEvent HOVER_MOVE
         alt pointer at an edge

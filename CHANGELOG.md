@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 — 2026-12-16
+
+- Pointer: slower and more precise. Each key press starts with 0.25 s at 140 dp/s, then accelerates gently up to 1,200 dp/s (was 260 → 1,500 dp/s). Corrections no longer overshoot small buttons.
+
 ## 1.0.0 — 2026-12-16
 
 First public release.

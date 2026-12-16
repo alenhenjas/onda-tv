@@ -142,7 +142,7 @@ Even with all that, some sites were still awkward with arrows only, and I could 
 - **on websites, a modern Apple-style pointer**: a glass circle drawn natively (`CursorView`), not a mouse arrow.
 
 The pointer:
-- moves on a `Choreographer` loop; speed is based on elapsed time (260 → 1500 dp/s), so it is precise for small moves and crosses the screen in about 0.7 s;
+- moves on a `Choreographer` loop; speed is based on elapsed time, so it is precise for small moves and still crosses the screen quickly (tuned again in 1.0.1, see Stage 13);
 - sends real hover events, so menus that open on hover work;
 - at the edges it sends mouse-wheel events, which scroll the page **and** horizontal carousels or inner panels;
 - clicks with a real touch event at its hotspot;
@@ -176,6 +176,17 @@ Other fixes in this stage:
 - Clean repository with a reproducible build: the filter lists are downloaded and compiled by Gradle on the first build, never committed.
 - Release APK signed with my own key (RSA 4096) — `CN=Alen Henjas, OU=ONDA, L=Modena, C=IT`.
 - One-click installers for Windows and macOS/Linux, and an install page reachable from the TV with the Downloader app.
+
+## Stage 13 — 1.0.1: a calmer pointer
+
+After a day of real use on two devices (the TCL TV and a Xiaomi TV Box S, where I installed ONDA through Downloader from the public install page to test the whole release path), one problem stood out: **the pointer was too fast**. It overshot small buttons and I had to go up and down several times to land on them.
+
+**Cause:** the pointer started at 260 dp/s and accelerated by 2,400 dp/s every second, so even a short press travelled far; and the acceleration kept running when I changed direction, so corrections were as fast as the original move.
+
+**Fix:**
+- the first 0.25 s of every key press now runs at a constant 140 dp/s, slow enough for pixel-level aiming;
+- after that it accelerates more gently (1,800 dp/s²) up to 1,200 dp/s, so crossing the screen takes about 1.3 s instead of 0.7 s;
+- every new key press restarts the slow phase, so short corrections stay precise.
 
 ## What I learned
 

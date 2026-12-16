@@ -40,14 +40,17 @@ finish(fig, ax, 'Home screen frame time on the TCL 50Q7C', 'dumpsys gfxinfo, 10 
 
 # 2) cursor velocity profile (formula used in MainActivity)
 import numpy as np
-t = np.linspace(0, 0.8, 200); v = np.minimum(1500, 260 + 2400 * t)
+t = np.linspace(0, 1.2, 300); v = np.where(t < 0.25, 140, np.minimum(1200, 140 + (t - 0.25) * 1800))
+t_old = np.linspace(0, 1.2, 300); v_old = np.minimum(1500, 260 + 2400 * t_old)
 fig, ax = plt.subplots(figsize=(9, 4.6)); fig.subplots_adjust(top=0.76, bottom=0.15, left=0.1, right=0.97)
-ax.plot(t * 1000, v, color=S1, linewidth=2.4)
+ax.plot(t_old * 1000, v_old, color=S2, linewidth=1.6, linestyle=(0, (4, 3)), label='1.0.0')
+ax.plot(t * 1000, v, color=S1, linewidth=2.4, label='1.0.1')
+ax.legend(frameon=False, loc='lower right')
 ax.fill_between(t * 1000, 0, v, color=S1, alpha=0.12)
-ax.annotate('starts at 260 dp/s\nfor pixel-precise taps', xy=(0, 260), xytext=(110, 520), color=TXT2, fontsize=10, arrowprops=dict(arrowstyle='-', color=TXT2))
-ax.annotate('caps at 1500 dp/s\n(full width in ~0.7 s)', xy=(517, 1500), xytext=(560, 1050), color=TXT2, fontsize=10, arrowprops=dict(arrowstyle='-', color=TXT2))
+ax.annotate('0.25 s at 140 dp/s\nfor pixel-precise taps', xy=(120, 140), xytext=(160, 520), color=TXT2, fontsize=10, arrowprops=dict(arrowstyle='-', color=TXT2))
+ax.annotate('caps at 1200 dp/s\n(full width in ~1.3 s)', xy=(840, 1200), xytext=(820, 760), color=TXT2, fontsize=10, arrowprops=dict(arrowstyle='-', color=TXT2))
 ax.set_xlabel('Time the arrow key is held (ms)'); ax.set_ylabel('Cursor speed (dp/s)'); ax.set_ylim(0, 1650)
-finish(fig, ax, 'Cursor acceleration curve', 'Frame-time based (Choreographer), so speed is independent of dropped frames', 'chart_cursor_speed.png')
+finish(fig, ax, 'Cursor acceleration curve', '1.0.1 starts slower and every new key press restarts the precise phase', 'chart_cursor_speed.png')
 
 # 3) APK composition (unzip -l of the release APK)
 ap = D['apk_composition']

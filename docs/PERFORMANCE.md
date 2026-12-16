@@ -31,10 +31,11 @@ Removing the compositor hints (`will-change`) was a hypothesis that turned out w
 
 ![Cursor speed chart](images/chart_cursor_speed.png)
 
-The pointer runs on Android's `Choreographer` (one step per display frame). Speed depends on how long the key has been held, and each step is multiplied by the real time since the previous frame, so a dropped frame does not make the pointer slower or jumpier.
+The pointer runs on Android's `Choreographer` (one step per display frame). Speed depends on how long the key has been held, and each step is multiplied by the real time since the previous frame, so a dropped frame does not make the pointer slower or jumpier. Version 1.0.1 made the curve gentler after real use showed the pointer overshooting small buttons: every new key press restarts the slow, precise phase, so short up/down corrections land where you aim.
 
 ```
-speed (dp/s) = min(1500, 260 + 2400 × seconds_held)
+speed (dp/s) = 140                                   for the first 0.25 s of each key press
+             = min(1200, 140 + 1800 × (held − 0.25))  afterwards
 step (px)    = speed × density × frame_dt      (frame_dt capped at 50 ms)
 ```
 

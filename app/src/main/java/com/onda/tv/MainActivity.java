@@ -983,6 +983,9 @@ public class MainActivity extends Activity {
 
     private boolean hiddenOnOk;
 
+    // velocità del cursore (dp/s): fase precisa iniziale, poi accelerazione lineare fino al massimo
+    private static final float SPEED_MIN = 140f, SPEED_MAX = 1200f, ACCEL = 1800f, PRECISE_S = 0.25f;
+
     private boolean cursorKey(KeyEvent e, String k) {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         switch (k) {
@@ -993,7 +996,9 @@ public class MainActivity extends Activity {
                 if (k.equals("left")) kLeft = down;
                 if (k.equals("right")) kRight = down;
                 if (down) {
-                    if (!looping) { holdStart = SystemClock.uptimeMillis(); lastFrameNs = 0; looping = true; choreo.postFrameCallback(frame); }
+                    // ogni nuova pressione riparte lenta: le correzioni su/giù restano precise
+                    holdStart = SystemClock.uptimeMillis();
+                    if (!looping) { lastFrameNs = 0; looping = true; choreo.postFrameCallback(frame); }
                 }
                 cursorAwake();
                 return true;
@@ -1024,8 +1029,9 @@ public class MainActivity extends Activity {
             float d = getResources().getDisplayMetrics().density;
             float dt = lastFrameNs == 0 ? 1f / 60f : Math.min(0.05f, (t - lastFrameNs) / 1e9f);
             lastFrameNs = t;
-            // dp al secondo: parte preciso, accelera in fretta (attraversa lo schermo in ~0,7 s)
-            float speed = Math.min(1500f, 260f + held * 2400f) * d * dt;
+            // dp al secondo: 0,25 s lenti e precisi, poi accelera fino a 1200 dp/s (attraversa lo schermo in ~1,3 s)
+            float v = held < PRECISE_S ? SPEED_MIN : Math.min(SPEED_MAX, SPEED_MIN + (held - PRECISE_S) * ACCEL);
+            float speed = v * d * dt;
             float dx = (kRight ? 1 : 0) - (kLeft ? 1 : 0), dy = (kDown ? 1 : 0) - (kUp ? 1 : 0);
             if (dx != 0 && dy != 0) { dx *= 0.7071f; dy *= 0.7071f; }
             float x = cursor.hotX() + dx * speed, y = cursor.hotY() + dy * speed;
