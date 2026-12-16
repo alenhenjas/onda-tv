@@ -1185,11 +1185,14 @@ public class MainActivity extends Activity {
         if (menuOpen || mode() == Mode.HOME) return;
         menuOpen = true;
         updateCursor();
+        // il menu si prepara SUBITO: i tasti premuti mentre si calcola lo sfondo sfocato arrivano
+        // al menu dopo menuInit (stessa coda JS), quindi non vengono più annullati dal fuoco iniziale
+        overlay.evaluateJavascript("window.menuInit&&window.menuInit(" + menuState() + ")", null);
         captureBlur(() -> {
+            if (!menuOpen) return;
             snapshot.setVisibility(View.VISIBLE);
             overlay.setVisibility(View.VISIBLE);
             overlay.requestFocus();
-            overlay.evaluateJavascript("window.menuInit&&window.menuInit(" + menuState() + ")", null);
         });
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 — 2026-12-16
+
+- Fix: long-press Back → Home sometimes stayed on the website or on YouTube. Keys pressed while the menu was still preparing its blurred background were later overridden by the menu's initial focus (on "Back"), so OK triggered "Back" instead of "Home". The menu is now initialised before the background is captured, so every key reaches it in order.
+
 ## 1.0.2 — 2026-12-16
 
 - Fix: back on the home screen, pressing OK could open the tile that sat under the (now invisible) website pointer instead of the one selected with the remote. The pointer is now fully disabled outside websites: no clicks or hover reach the home, the OK press in progress is cancelled when the mode changes, and the home ignores any pointer/touch click.

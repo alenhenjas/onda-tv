@@ -201,6 +201,16 @@ After a day of real use on two devices (the TCL TV and a Xiaomi TV Box S, where 
 
 **Verified on the Xiaomi:** pointer parked over the Speedtest tile, back to the home, OK → the selected item opened, not Speedtest.
 
+## Stage 15 — 1.0.3: the menu's "Home" button
+
+**Bug (Xiaomi box, already seen once on YouTube):** long-press Back, move to **Home**, press OK → the app stayed on the website or on YouTube.
+
+**Cause:** a race. The menu opens in two steps: the app captures and blurs the screen (asynchronous, slower on the Xiaomi), then initialises the menu and puts the focus on "Back". Arrow presses made during the capture moved the focus, and then the late initialisation moved it back to "Back" — so OK executed "Back" (one step back in the site, or inside YouTube) instead of "Home".
+
+**Fix:** the menu is initialised immediately when it opens, before the screen capture. JavaScript calls to the same WebView run in order, so every key pressed afterwards is applied to an already-initialised menu.
+
+**Verified on the Xiaomi:** from YouTube, menu + left + OK sent in one burst → back on the home.
+
 ## What I learned
 
 - **Measure on the real device.** Effects that look free on a laptop (blur, shadows) cost a lot on a TV chip, and removing something "obviously expensive" made it worse.
