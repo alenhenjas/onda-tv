@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: android-actions/setup-android@v3
+      # l'Android SDK è già presente sui runner ubuntu-latest (ANDROID_HOME)
       - name: Build (debug-signed release)
         run: ./gradlew --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4
