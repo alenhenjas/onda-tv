@@ -2,6 +2,11 @@
 (function () {
   'use strict';
   var B = window.OndaBridge || null;
+  // la home si usa solo col telecomando: i clic "veri" (tocco/mouse, es. dal cursore dei siti
+  // rimasto fermo su un riquadro) vengono ignorati; passano solo quelli generati da ok()
+  document.addEventListener('click', function (e) {
+    if (e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 

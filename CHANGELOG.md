@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 — 2026-12-16
+
+- Fix: back on the home screen, pressing OK could open the tile that sat under the (now invisible) website pointer instead of the one selected with the remote. The pointer is now fully disabled outside websites: no clicks or hover reach the home, the OK press in progress is cancelled when the mode changes, and the home ignores any pointer/touch click.
+
 ## 1.0.1 — 2026-12-16
 
 - Pointer: slower and more precise. Each key press starts with 0.25 s at 140 dp/s, then accelerates gently up to 1,200 dp/s (was 260 → 1,500 dp/s). Corrections no longer overshoot small buttons.

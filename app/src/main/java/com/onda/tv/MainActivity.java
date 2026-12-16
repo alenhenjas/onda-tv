@@ -976,12 +976,23 @@ public class MainActivity extends Activity {
     void updateCursor() {
         boolean show = cursorActive();
         cursor.setVisibility(show ? View.VISIBLE : View.GONE);
-        if (show) cursorAwake(); else ui.removeCallbacks(hideCursor);
+        if (show) cursorAwake();
+        else {
+            // cursore spento (home, menu, youtube tv): ferma il movimento, annulla l'OK in corso
+            // e porta il "mouse" fuori dalla pagina, così nulla resta sotto un puntatore invisibile
+            ui.removeCallbacks(hideCursor);
+            kUp = kDown = kLeft = kRight = false;
+            okDownAt = 0;
+            MotionEvent ex = mouseEvent(MotionEvent.ACTION_HOVER_EXIT, -1, -1, 0);
+            web.dispatchGenericMotionEvent(ex);
+            ex.recycle();
+        }
         // spatial nav: niente evidenziazione azzurra quando c'è il cursore
         active().evaluateJavascript("window.__stm&&window.__stm.cursor&&window.__stm.cursor(" + show + ")", null);
     }
 
     private boolean hiddenOnOk;
+    private long okDownAt;
 
     // velocità del cursore (dp/s): fase precisa iniziale, poi accelerazione lineare fino al massimo
     private static final float SPEED_MIN = 140f, SPEED_MAX = 1200f, ACCEL = 1800f, PRECISE_S = 0.25f;
@@ -1005,6 +1016,7 @@ public class MainActivity extends Activity {
             case "ok":
                 if (down) {
                     if (e.getRepeatCount() == 0) {
+                        okDownAt = SystemClock.uptimeMillis();
                         // cursore nascosto: il primo OK lo fa solo ricomparire (niente clic "alla cieca")
                         hiddenOnOk = cursor.getAlpha() < 0.5f;
                         if (!hiddenOnOk) cursor.pressAnim();
@@ -1013,6 +1025,9 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 if (hiddenOnOk) { hiddenOnOk = false; return true; }
+                // OK premuto su un sito ma rilasciato dopo il passaggio alla home: nessun clic
+                if (okDownAt == 0 || SystemClock.uptimeMillis() - okDownAt > 3000) return true;
+                okDownAt = 0;
                 lastOk = SystemClock.uptimeMillis();
                 clickAt(cursor.hotX(), cursor.hotY());
                 return true;
@@ -1089,6 +1104,7 @@ public class MainActivity extends Activity {
 
     /** clic: tocco vero sullo schermo nel punto del cursore (gesto fidato: apre link, schermo intero, ecc.) */
     private void clickAt(float x, float y) {
+        if (!cursorActive()) return; // mai clic dal cursore su home, menu o youtube tv
         View v = target();
         long t = SystemClock.uptimeMillis();
         MotionEvent dn = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
@@ -1099,7 +1115,7 @@ public class MainActivity extends Activity {
         up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         v.dispatchTouchEvent(up);
         up.recycle();
-        ui.postDelayed(() -> hoverAt(x, y), 60);
+        ui.postDelayed(() -> { if (cursorActive()) hoverAt(x, y); }, 60);
     }
 
     /** invia il tasto alla pagina: ondaKey() per home/menu, __stm.key() per i siti */
