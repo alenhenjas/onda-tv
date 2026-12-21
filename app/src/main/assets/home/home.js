@@ -59,7 +59,7 @@
     if (B) B.setPref(k, String(v)); else localStorage.setItem('onda_prefs', JSON.stringify(prefs));
   }
   var favs = loadJSON('favs', null) || DEFAULTS.slice();
-  var prefs = Object.assign({ engine: 'google', adblock: 'true', desktop: 'true', smarttube: 'true', cursor: 'true' }, loadJSON('prefs', {}));
+  var prefs = Object.assign({ engine: 'google', adblock: 'true', desktop: 'true', smarttube: 'true', cursor: 'true', intro: 'true' }, loadJSON('prefs', {}));
 
   // ---------------- utilità ----------------
   function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
@@ -280,12 +280,13 @@
       }).join('') + '</div>';
     }
     openSheet(
-      '<h3>Impostazioni</h3><p class="sub">ONDA 1.0 · blocco pubblicità e popup integrato</p>' +
+      '<h3>Impostazioni</h3><p class="sub">ONDA 1.1 · blocco pubblicità e popup integrato</p>' +
       '<div class="setrow"><span>Motore di ricerca</span>' + seg('engine', [['google', 'Google'], ['duckduckgo', 'DuckDuckGo'], ['bing', 'Bing']]) + '</div>' +
       '<div class="setrow"><span>Blocco pubblicità</span>' + seg('adblock', [['true', 'Attivo'], ['false', 'Disattivato']]) + '</div>' +
       (prefs.hasSmarttube === 'true' ? '<div class="setrow"><span>YouTube si apre con</span>' + seg('smarttube', [['true', 'SmartTube 4K'], ['false', 'ONDA']]) + '</div>' : '') +
       '<div class="setrow"><span>Navigazione nei siti</span>' + seg('cursor', [['true', 'Cursore'], ['false', 'Frecce']]) + '</div>' +
       '<div class="setrow"><span>Versione dei siti</span>' + seg('desktop', [['true', 'Computer'], ['false', 'Mobile']]) + '</div>' +
+      '<div class="setrow"><span>Animazione all\'avvio</span>' + seg('intro', [['true', 'Sì'], ['false', 'No']]) + '</div>' +
       '<div class="row end"><button class="action f" id="bReset">Ripristina preferiti</button>' +
       '<button class="action danger f" id="bClear">Cancella dati di navigazione</button><button class="action primary f" id="bClose">Fine</button></div>',
       function (s) {

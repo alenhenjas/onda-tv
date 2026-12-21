@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
         setupOverlay();
 
         if (b != null) web.restoreState(b);
-        else openUrl(HOME);
+        else openUrl(prefs.getBoolean("intro", true) ? HOME + "?intro=1" : HOME); // animazione solo all'avvio a freddo
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -647,6 +647,7 @@ public class MainActivity extends Activity {
                 o.put("desktop", String.valueOf(prefs.getBoolean("desktop", true)));
                 o.put("smarttube", String.valueOf(prefs.getBoolean("smarttube", true)));
                 o.put("cursor", String.valueOf(prefs.getBoolean("cursor", true)));
+                o.put("intro", String.valueOf(prefs.getBoolean("intro", true)));
                 o.put("hasSmarttube", String.valueOf(hasSmartTube()));
                 return o.toString();
             } catch (Exception e) { return "{}"; }
@@ -657,7 +658,7 @@ public class MainActivity extends Activity {
             if (!home()) return;
             SharedPreferences.Editor e = prefs.edit();
             if ("engine".equals(k)) e.putString(k, v);
-            else if ("adblock".equals(k) || "desktop".equals(k) || "smarttube".equals(k) || "cursor".equals(k)) e.putBoolean(k, "true".equals(v));
+            else if ("adblock".equals(k) || "desktop".equals(k) || "smarttube".equals(k) || "cursor".equals(k) || "intro".equals(k)) e.putBoolean(k, "true".equals(v));
             e.apply();
         }
 

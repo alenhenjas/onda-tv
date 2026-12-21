@@ -48,6 +48,7 @@ Browsing on a smart TV is usually painful: the stock browsers are slow, full of 
 | 🎬 **Universal video remote** | On any HTML5 player: OK play/pause, ←/→ seek with acceleration, ↓ opens a panel for speed, quality, audio track, subtitles, full screen |
 | 🎙️ **Voice search** | Uses the TV's own Google speech service, with a glass overlay showing partial results |
 | 📶 **Speedtest** | Download, upload, ping, jitter over Cloudflare's edge, with history |
+| 🎞️ **Startup animation** | A 1950s TV turns into the browser globe and then into the ONDA logo — vector, 3.7 s, skippable, can be turned off |
 | 🔐 **Persistent sign-in** | Cookies and storage survive restarts; Google sign-in pop-ups and cookie walls are dismissed automatically |
 
 The interface and voice search are currently in Italian; an English UI is on the [roadmap](docs/DEVLOG.md#next).

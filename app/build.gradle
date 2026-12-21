@@ -13,8 +13,8 @@ android {
         applicationId 'com.onda.tv'
         minSdk 24
         targetSdk 34
-        versionCode 103
-        versionName '1.0.3'
+        versionCode 110
+        versionName '1.1.0'
     }
 
     signingConfigs {

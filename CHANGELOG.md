@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 — 2026-12-21
+
+- New: startup animation. A 1950s TV switches on, its screen turns into the browser globe, a pointer clicks it, waves ripple out and the ONDA logo appears (about 3.7 s). Built in HTML/CSS/SVG with the Web Animations API (no video file, sharp at any resolution); only transforms, opacity and strokes are animated, so it stays smooth on TV chips.
+- Any key skips it; it can be turned off in *Settings → Startup animation*. It plays only on a cold start, never when returning to the home.
+
 ## 1.0.3 — 2026-12-16
 
 - Fix: long-press Back → Home sometimes stayed on the website or on YouTube. Keys pressed while the menu was still preparing its blurred background were later overridden by the menu's initial focus (on "Back"), so OK triggered "Back" instead of "Home". The menu is now initialised before the background is captured, so every key reaches it in order.

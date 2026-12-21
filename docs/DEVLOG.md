@@ -211,6 +211,21 @@ After a day of real use on two devices (the TCL TV and a Xiaomi TV Box S, where 
 
 **Verified on the Xiaomi:** from YouTube, menu + left + OK sent in one burst → back on the home.
 
+## Stage 16 — 1.1.0: a startup animation
+
+**Idea:** open the app with a short story of what ONDA is — from the old TV to the web, on the TV.
+
+**Choice of technique:** I considered an AI-generated video, but a video would be a fixed-resolution file, heavier to decode on a TV chip and impossible to keep in the exact style of the app. I built it instead as code in the home page: HTML/CSS for the TV and the glass elements, SVG for the globe lines and the pointer, and the Web Animations API for the timeline. It is vector-sharp at 4K, weighs a few KB, and uses only cheap-to-composite properties.
+
+**Storyboard (3.7 s):** the TV fades in → the CRT switches on (a horizontal line that opens to full screen, then a short flicker) → the cabinet dissolves while the screen morphs into a circle → the globe lines draw themselves → a browser pointer flies in and clicks → three waves ripple out (*onda* means wave) → the globe shrinks into the ONDA logo and the wordmark slides in → fade to the home.
+
+**Details:**
+- one animation per element over the whole timeline, so seeking to any instant is exact; a preview mode (`index.html?intro=preview`) exposes a seek function used to record the preview frame by frame;
+- the app adds `?intro=1` only on a cold start, and the page removes it from the history, so going back to the home never replays it;
+- any remote key skips it, and *Settings → Startup animation* turns it off.
+
+<p align="center"><img src="images/intro.gif" width="720" alt="ONDA startup animation"></p>
+
 ## What I learned
 
 - **Measure on the real device.** Effects that look free on a laptop (blur, shadows) cost a lot on a TV chip, and removing something "obviously expensive" made it worse.

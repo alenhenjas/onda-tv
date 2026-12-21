@@ -1,0 +1,68 @@
+/* ONDA — animazione di avvio: TV anni '50 → globo del browser → logo ONDA.
+   Solo transform/opacity/stroke: fluida anche sui chip delle TV. */
+#intro { position: fixed; inset: 0; z-index: 9999; overflow: hidden; background: #030512; }
+#intro .ibg { position: absolute; inset: 0;
+  background:
+    radial-gradient(900px 700px at 15% 20%, rgba(20,90,255,.55), transparent 65%),
+    radial-gradient(900px 700px at 88% 90%, rgba(0,190,255,.35), transparent 60%),
+    radial-gradient(700px 520px at 50% 50%, rgba(30,60,170,.45), transparent 70%),
+    #030512; }
+#intro .stage { position: absolute; left: 960px; top: 540px; width: 0; height: 0; }
+
+/* ---- televisore ---- */
+.tv { position: absolute; left: -380px; top: -300px; width: 760px; height: 560px; }
+.tv .cab { position: absolute; left: 0; top: 70px; width: 760px; height: 440px; border-radius: 64px;
+  background: linear-gradient(150deg, rgba(255,255,255,.24), rgba(150,180,255,.08) 55%, rgba(255,255,255,.12));
+  border: 2px solid rgba(255,255,255,.30);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -18px 40px rgba(0,0,30,.35), 0 30px 60px rgba(0,0,0,.45); }
+.tv .cab::before { content: ''; position: absolute; left: 30px; top: 14px; width: 55%; height: 30%; border-radius: 50px;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), transparent); }
+.tv .panel { position: absolute; right: 44px; top: 112px; width: 132px; height: 356px; border-radius: 28px;
+  background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.16); }
+.tv .knob { position: absolute; left: 34px; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), rgba(200,215,255,.25) 45%, rgba(255,255,255,.08) 70%);
+  border: 1.5px solid rgba(255,255,255,.4); }
+.tv .knob::after { content: ''; position: absolute; left: 29px; top: 6px; width: 6px; height: 20px; border-radius: 3px; background: rgba(255,255,255,.85); }
+.tv .k1 { top: 30px; } .tv .k2 { top: 118px; transform: rotate(-40deg); }
+.tv .grille { position: absolute; left: 26px; right: 26px; top: 214px; height: 110px;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,.28) 0 4px, transparent 4px 14px); border-radius: 8px; opacity: .8; }
+.tv .leg { position: absolute; top: 500px; width: 14px; height: 64px; border-radius: 7px;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.15)); }
+.tv .leg.l { left: 120px; transform: rotate(14deg); } .tv .leg.r { right: 120px; transform: rotate(-14deg); }
+.tv .ant { position: absolute; top: -60px; left: 300px; width: 8px; height: 150px; border-radius: 4px; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, rgba(255,255,255,.7), rgba(255,255,255,.25)); }
+.tv .ant::after { content: ''; position: absolute; left: -7px; top: -12px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, rgba(170,200,255,.6)); }
+.tv .ant.a1 { transform: rotate(-32deg); } .tv .ant.a2 { transform: rotate(28deg); }
+.tv .base { position: absolute; left: 270px; top: 56px; width: 70px; height: 30px; border-radius: 35px 35px 8px 8px;
+  background: rgba(255,255,255,.35); }
+
+/* ---- schermo: rettangolo CRT che diventa il globo ---- */
+.scr { position: absolute; left: -230px; top: -160px; width: 440px; height: 320px; border-radius: 70px / 56px;
+  overflow: hidden; background: #040816; border: 2px solid rgba(255,255,255,.35);
+  box-shadow: inset 0 0 50px rgba(0,0,0,.8); }
+.scr .on { position: absolute; inset: 0; transform-origin: 50% 50%;
+  background: radial-gradient(ellipse at 50% 45%, #cfe2ff 0%, #6ea8ff 30%, #1b4fd6 62%, #071233 100%); }
+.scr .lines { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(0,0,0,.28) 0 2px, transparent 2px 5px); }
+.scr .spec { position: absolute; left: 8%; top: 6%; width: 60%; height: 34%; border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 40%, rgba(255,255,255,.55), transparent 70%); }
+
+/* ---- globo ---- */
+.globe { position: absolute; left: -150px; top: -150px; width: 300px; height: 300px; overflow: visible; }
+.globe .gl { fill: none; stroke: rgba(255,255,255,.92); stroke-width: 5; stroke-linecap: round; }
+.globe .m1 { transform-box: fill-box; transform-origin: center; }
+.globe .gl.thin { stroke: rgba(255,255,255,.55); stroke-width: 3.5; }
+
+/* ---- puntatore stile browser ---- */
+.ptr { position: absolute; left: 0; top: 0; width: 92px; height: 120px; transform-origin: 6px 6px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+
+/* ---- onde del clic ---- */
+.wave { position: absolute; left: -160px; top: -160px; width: 320px; height: 320px; border-radius: 50%;
+  border: 4px solid rgba(140,190,255,.9); opacity: 0; }
+
+/* ---- logo finale ---- */
+.brandI { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 34px; transform: translate(-50%, -50%); }
+.brandI .lg { width: 230px; height: auto; }
+.brandI .wm { height: 74px; width: auto; }
+
+#intro.out { transition: opacity .45s ease; opacity: 0; }

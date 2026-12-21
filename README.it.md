@@ -41,6 +41,7 @@ Navigare su una smart TV di solito è frustrante: i browser di serie sono lenti,
 | 🎬 **Telecomando video** | Su qualsiasi player HTML5: OK pausa, ←/→ avanti/indietro, ↓ pannello con velocità, qualità, audio, sottotitoli, schermo intero |
 | 🎙️ **Ricerca vocale** | Usa il servizio vocale Google della TV, con risultati parziali mentre parli |
 | 📶 **Speedtest** | Download, upload, ping e jitter sulla rete Cloudflare, con storico |
+| 🎞️ **Animazione di avvio** | Una TV anni '50 diventa il globo del browser e poi il logo ONDA — vettoriale, 3,7 s, si salta con un tasto, disattivabile |
 | 🔐 **Accessi persistenti** | Cookie e dati restano salvati; popup di accesso Google e banner dei cookie chiusi automaticamente |
 
 L'interfaccia e la ricerca vocale sono in italiano.
