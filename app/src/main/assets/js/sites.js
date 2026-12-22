@@ -1,4 +1,4 @@
-/* youtube: rimuove i dati pubblicitari dalle risposte del player prima che il player li legga */
+/* youtube: rimuove i dati pubblicitari (player ed elenchi) dalle risposte prima che la pagina li legga */
 (function () {
   if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
   var KEYS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams', 'adBreakParams'];
@@ -9,6 +9,30 @@
     if (Array.isArray(o)) for (var j = 0; j < o.length && j < 20; j++) prune(o[j], depth + 1);
     return o;
   }
+  // elenchi (home, ricerca, consigliati, shorts): via i riquadri sponsorizzati prima che vengano disegnati
+  function isAd(x) {
+    if (!x || typeof x !== 'object') return false;
+    if (x.adSlotRenderer || x.tvMastheadRenderer || x.promotedSparklesWebRenderer) return true;
+    var c = x.command || x.navigationEndpoint, r = c && c.reelWatchEndpoint;
+    return !!(r && r.adClientParams && r.adClientParams.isAd);
+  }
+  function emptyShelf(x) {
+    var c = x && x.shelfRenderer && x.shelfRenderer.content, l = c && (c.horizontalListRenderer || c.gridRenderer);
+    return !!(l && l.items && !l.items.length);
+  }
+  function feed(o, depth) {
+    if (!o || typeof o !== 'object' || depth > 40) return;
+    if (Array.isArray(o)) {
+      for (var i = o.length - 1; i >= 0; i--) {
+        if (isAd(o[i])) { o.splice(i, 1); continue; }
+        feed(o[i], depth + 1);
+        if (emptyShelf(o[i])) o.splice(i, 1);
+      }
+      return;
+    }
+    for (var k in o) if (o[k] && typeof o[k] === 'object') feed(o[k], depth + 1);
+  }
+  var AD_TEXT = /adSlotRenderer|tvMastheadRenderer|promotedSparklesWebRenderer|"isAd"/;
   // 1) assegnazioni dirette (decoder protobuf/oggetti): setter sul prototipo che ignora il valore
   KEYS.forEach(function (k) {
     try {
@@ -23,13 +47,17 @@
   var jp = JSON.parse;
   JSON.parse = function () {
     var r = jp.apply(this, arguments);
-    try { prune(r, 0); } catch (e) {}
+    try {
+      prune(r, 0);
+      // la scansione completa parte solo se nel testo c'è davvero pubblicità
+      if (typeof arguments[0] === 'string' && AD_TEXT.test(arguments[0])) feed(r, 0);
+    } catch (e) {}
     return r;
   };
   // 3) fetch().json()
   try {
     var rj = Response.prototype.json;
-    Response.prototype.json = function () { return rj.apply(this, arguments).then(function (r) { return prune(r, 0); }); };
+    Response.prototype.json = function () { return rj.apply(this, arguments).then(function (r) { try { prune(r, 0); feed(r, 0); } catch (e) {} return r; }); };
   } catch (e) {}
   // 4) variabili iniziali della pagina desktop
   ['ytInitialPlayerResponse'].forEach(function (n) {

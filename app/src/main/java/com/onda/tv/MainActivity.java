@@ -117,6 +117,63 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     // =====================================================================
+    // =====================================================================
+    // collegamenti dalla home della tv (ONDA Home): aprono qui dentro il sito scelto,
+    // quindi con lo stesso blocco pubblicità, gli stessi accessi salvati e lo stesso cursore
+    // =====================================================================
+    static final String SPEEDTEST = ORIGIN + "/assets/home/speedtest.html";
+    private String tvLink;        // collegamento aperto dalla home della tv, null se si naviga da onda
+    private boolean tvLinkFresh;  // alla prima pagina caricata la cronologia precedente va tolta
+    private boolean okHeld, okLong;
+
+    private static boolean isTvLink(Intent i) {
+        String u = i == null ? null : i.getStringExtra("url");
+        return i != null && TvHome.ACTION_OPEN.equals(i.getAction()) && u != null
+                && (u.equals(TvHome.SPEEDTEST) || u.matches("(?i)^https?://.+"));
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (isTvLink(i)) {
+            String u = i.getStringExtra("url");
+            if (u.equals(tvLink)) return; // è già aperto: si riprende da dove eri
+            hideMenu();
+            if (customView != null) hideCustom();
+            closePopup();
+            openTvLink(u);
+        } else if (tvLink != null && Intent.ACTION_MAIN.equals(i.getAction())) {
+            tvLink = null;                // icona di onda: si torna alla home del browser
+            openUrl(HOME);
+        }
+    }
+
+    private void openTvLink(String u) {
+        String url = u.equals(TvHome.SPEEDTEST) ? SPEEDTEST : rewriteYouTube(u);
+        if (isYtTv(url) && openInSmartTube(url)) { // scelta "youtube si apre con smarttube"
+            if (web.getUrl() == null) openUrl(HOME);
+            moveTaskToBack(true);
+            return;
+        }
+        tvLink = u;
+        tvLinkFresh = true;
+        applyMode(url);
+        currentUrl = url;
+        web.loadUrl(url);
+        web.requestFocus();
+    }
+
+    /** indietro dalla prima pagina del collegamento: si torna alla home della tv */
+    private boolean leaveTvLink() {
+        if (tvLink == null) return false;
+        tvLink = null;
+        tvLinkFresh = false;
+        moveTaskToBack(true);
+        openUrl(HOME); // la prossima volta onda riparte dalla sua home
+        return true;
+    }
+
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle b) {
@@ -160,6 +217,7 @@ public class MainActivity extends Activity {
         setupOverlay();
 
         if (b != null) web.restoreState(b);
+        else if (isTvLink(getIntent())) openTvLink(getIntent().getStringExtra("url"));
         else openUrl(prefs.getBoolean("intro", true) ? HOME + "?intro=1" : HOME); // animazione solo all'avvio a freddo
     }
 
@@ -317,6 +375,7 @@ public class MainActivity extends Activity {
     }
 
     void goHome() {
+        tvLink = null;
         // se la home è già nella cronologia ci si torna, altrimenti si carica
         WebBackForwardList l = web.copyBackForwardList();
         for (int i = l.getCurrentIndex() - 1; i >= 0; i--) {
@@ -333,8 +392,16 @@ public class MainActivity extends Activity {
         web.goBackOrForward(steps);
     }
 
+    /** prima di youtube c'è un'altra pagina a cui tornare */
+    private boolean hasOtherPages() {
+        WebBackForwardList l = web.copyBackForwardList();
+        for (int i = l.getCurrentIndex() - 1; i >= 0; i--) if (!isYtTv(l.getItemAtIndex(i).getUrl())) return true;
+        return false;
+    }
+
     /** uscita da youtube tv: torna all'ultima pagina che non è youtube (di solito la home) */
     private void leaveYouTube() {
+        if (tvLink != null && !hasOtherPages()) { leaveTvLink(); return; }
         WebBackForwardList l = web.copyBackForwardList();
         for (int i = l.getCurrentIndex() - 1; i >= 0; i--) {
             if (!isYtTv(l.getItemAtIndex(i).getUrl())) { historyGo(i - l.getCurrentIndex()); return; }
@@ -429,6 +496,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView v, String url) {
             if (!docStart) { v.evaluateJavascript(sitesJs, null); v.evaluateJavascript(navJs, null); }
+            if (tvLinkFresh) { tvLinkFresh = false; v.clearHistory(); }
             CookieManager.getInstance().flush(); // salva subito eventuali accessi
             if (isYtTv(url) || isHome(url)) v.requestFocus();
             updateCursor();
@@ -660,6 +728,19 @@ public class MainActivity extends Activity {
             if ("engine".equals(k)) e.putString(k, v);
             else if ("adblock".equals(k) || "desktop".equals(k) || "smarttube".equals(k) || "cursor".equals(k) || "intro".equals(k)) e.putBoolean(k, "true".equals(v));
             e.apply();
+        }
+
+        // ---- home della tv (ONDA Home), se installata ----
+        @JavascriptInterface
+        public String tvHomeLinks() { return home() ? TvHome.links(MainActivity.this) : ""; }
+
+        @JavascriptInterface
+        public void tvHomeSet(String name, String url, boolean add, boolean hide, boolean quiet) {
+            if (!home() || url == null) return;
+            new Thread(() -> {
+                boolean ok = TvHome.set(MainActivity.this, name, url, add, hide, quiet);
+                if (!quiet) ui.post(() -> { if (isHome(currentUrl)) web.evaluateJavascript("window.ondaTvHome&&window.ondaTvHome(" + add + "," + ok + ")", null); });
+            }).start();
         }
 
         @JavascriptInterface
@@ -933,6 +1014,7 @@ public class MainActivity extends Activity {
             case YT:
                 return super.dispatchKeyEvent(e); // youtube tv gestisce da sé il telecomando
             case HOME:
+                if (k.equals("ok")) return homeOk(e);
                 return jsKey(web, e, k, false);
             default:
                 if (inputFocused && (k.equals("left") || k.equals("right"))) return super.dispatchKeyEvent(e);
@@ -1119,6 +1201,24 @@ public class MainActivity extends Activity {
         ui.postDelayed(() -> { if (cursorActive()) hoverAt(x, y); }, 60);
     }
 
+    /** home: ok breve = apri, ok tenuto premuto = opzioni del collegamento */
+    private boolean homeOk(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            if (e.getRepeatCount() == 0) { okHeld = true; okLong = false; }
+            else if (okHeld && !okLong && (e.isLongPress() || e.getEventTime() - e.getDownTime() > 450)) {
+                okLong = true;
+                web.evaluateJavascript("window.ondaHold&&window.ondaHold()", null);
+            }
+        } else if (okHeld) {
+            okHeld = false;
+            if (!okLong) {
+                lastOk = SystemClock.uptimeMillis();
+                web.evaluateJavascript("window.ondaKey&&window.ondaKey('ok')", null);
+            }
+        }
+        return true;
+    }
+
     /** invia il tasto alla pagina: ondaKey() per home/menu, __stm.key() per i siti */
     private boolean jsKey(WebView target, KeyEvent e, String k, boolean site) {
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
@@ -1150,6 +1250,7 @@ public class MainActivity extends Activity {
         }
         switch (mode()) {
             case HOME:
+                if (currentUrl.startsWith(SPEEDTEST) && leaveTvLink()) break;
                 web.evaluateJavascript("window.ondaBack?window.ondaBack():false", r -> {
                     if ("true".equals(r)) return;
                     long now = SystemClock.uptimeMillis();
@@ -1173,7 +1274,7 @@ public class MainActivity extends Activity {
                 web.evaluateJavascript("window.__stm?window.__stm.key('back'):false", r -> {
                     if ("true".equals(r)) return;
                     if (web.canGoBack()) historyGo(-1);
-                    else goHome();
+                    else if (!leaveTvLink()) goHome();
                 });
         }
         return true;

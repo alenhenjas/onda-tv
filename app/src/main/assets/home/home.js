@@ -20,6 +20,8 @@
     left: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
     right: '<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    tv: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="12.5" rx="2.5"/><path d="M8.5 21h7M12 8.2v6M9 11.2h6"/></svg>',
+    label: '<svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
 
@@ -99,7 +101,7 @@
     var g = $('#grid');
     g.innerHTML = favs.map(function (f, i) {
       return '<button class="tile f" data-i="' + i + '"><div class="ic glass">' + iconHtml(f) +
-        '<div class="badge">' + ICON.minus + '</div></div><div class="lbl">' + esc(f.name || hostOf(f.url)) + '</div></button>';
+        '<div class="badge">' + ICON.minus + '</div></div><div class="lbl">' + (f.hide ? '&nbsp;' : esc(f.name || hostOf(f.url))) + '</div></button>';
     }).join('') +
       '<button class="tile fixed f" data-speed="1"><div class="ic glass speed"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13.5l4-5"/><circle cx="12" cy="14" r="1.6"/></svg></div><div class="lbl">Speedtest</div></button>' +
       '<button class="tile add f" data-add="1"><div class="ic glass">' + ICON.plus + '</div><div class="lbl">Aggiungi</div></button>';
@@ -227,21 +229,64 @@
     });
   }
 
+  // ---------------- home della tv (ONDA TV) ----------------
+  var SPEED = { name: 'Speedtest', url: 'onda:speedtest' };
+  function tvLinks() {
+    try { var s = B && B.tvHomeLinks ? B.tvHomeLinks() : ''; return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function tvButton(f) {
+    var l = tvLinks();
+    if (!l) return ''; // ONDA TV non installata
+    var on = l.indexOf(f.url) >= 0;
+    return '<button class="action f" data-tv="' + (on ? 0 : 1) + '">' + (on ? ICON.minus + 'Togli dalla home della TV' : ICON.tv + 'Aggiungi alla home della TV') + '</button>';
+  }
+  function bindTv(s, f) {
+    var b = $('[data-tv]', s);
+    if (b) b.addEventListener('click', function () { closeSheet(); B.tvHomeSet(f.name, f.url, b.dataset.tv === '1', !!f.hide, false); });
+  }
+  // nome mostrato o nascosto: se il collegamento è già nella home della tv si aggiorna anche lì
+  function syncTv(f) {
+    var l = tvLinks();
+    if (l && l.indexOf(f.url) >= 0) B.tvHomeSet(f.name, f.url, true, !!f.hide, true);
+  }
+  window.ondaTvHome = function (add, ok) {
+    toast(!ok ? 'Non riuscito, riprova' : add ? 'Aggiunto alla home della TV' : 'Tolto dalla home della TV');
+  };
+  function openSpeedActions(tile) {
+    openSheet('<h3>Speedtest</h3><p class="sub">Velocità della connessione</p><div class="list">' +
+      '<button class="action f" data-a="open">' + ICON.open + 'Apri</button>' + tvButton(SPEED) + '</div>',
+      function (s) {
+        $('[data-a]', s).addEventListener('click', function () { closeSheet(); onTile(tile); });
+        bindTv(s, SPEED);
+      }, function () { setFocus(tile); });
+  }
+  // ok tenuto premuto su un collegamento
+  window.ondaHold = function () {
+    if (voiceOpen || activeInput() || scrim.classList.contains('open') || !cur) return;
+    if (!cur.classList.contains('tile') || cur.dataset.add) return;
+    if (cur.dataset.speed) openSpeedActions(cur); else openTileActions(+cur.dataset.i);
+  };
+
   function openTileActions(i) {
     var f = favs[i];
     openSheet(
       '<h3>' + esc(f.name) + '</h3><p class="sub">' + esc(hostOf(f.url)) + '</p><div class="list">' +
-      '<button class="action f" data-a="open">' + ICON.open + 'Apri</button>' +
+      '<button class="action f" data-a="open">' + ICON.open + 'Apri</button>' + tvButton(f) +
       '<button class="action f" data-a="edit">' + ICON.pen + 'Modifica nome e indirizzo</button>' +
+      '<button class="action f" data-a="name">' + ICON.label + (f.hide ? 'Mostra il nome' : 'Nascondi il nome (solo icona)') + '</button>' +
       '<div class="row"><button class="action f" data-a="left" style="flex:1">' + ICON.left + 'Sposta a sinistra</button>' +
       '<button class="action f" data-a="right" style="flex:1">' + ICON.right + 'Sposta a destra</button></div>' +
       '<button class="action danger f" data-a="del">' + ICON.trash + 'Elimina</button></div>',
       function (s) {
+        bindTv(s, f);
         $$('[data-a]', s).forEach(function (b) {
           b.addEventListener('click', function () {
             var a = b.dataset.a;
             if (a === 'open') { closeSheet(); go(f.url); }
-            else if (a === 'del') {
+            else if (a === 'name') {
+              f.hide = !f.hide; saveFavs(); renderGrid(); syncTv(f); closeSheet(); setFocus($$('.tile')[i]);
+              toast(f.hide ? 'Nome nascosto' : 'Nome visibile');
+            } else if (a === 'del') {
               favs.splice(i, 1); saveFavs(); renderGrid();
               closeSheet(); setFocus($$('.tile')[Math.min(i, favs.length)]); toast('Eliminato');
             } else if (a === 'left' || a === 'right') {
@@ -257,8 +302,8 @@
   function openEdit(i) {
     var f = favs[i];
     openSheet(
-      '<h3>Modifica preferito</h3><p class="sub">&nbsp;</p>' +
-      '<label class="field"><span>Nome</span><input class="f autof" id="eName" type="text" spellcheck="false" value="' + esc(f.name) + '"></label>' +
+      '<h3>Modifica preferito</h3><p class="sub">Lascia vuoto il nome per vedere solo l’icona.</p>' +
+      '<label class="field"><span>Nome</span><input class="f autof" id="eName" type="text" spellcheck="false" value="' + (f.hide ? '' : esc(f.name)) + '"></label>' +
       '<label class="field"><span>Indirizzo</span><input class="f" id="eUrl" type="text" inputmode="url" spellcheck="false" autocapitalize="off" value="' + esc(f.url) + '"></label>' +
       '<div class="row end"><button class="action f" id="bCancel">Annulla</button><button class="action primary f" id="bSave">Salva</button></div>',
       function () {
@@ -266,7 +311,9 @@
         $('#bSave').addEventListener('click', function () {
           var u = normUrl($('#eUrl').value);
           if (!u) { toast('Indirizzo non valido'); setFocus($('#eUrl')); return; }
-          favs[i] = { name: $('#eName').value.trim() || prettyName(u), url: u };
+          var nm = $('#eName').value.trim();
+          favs[i] = { name: nm || f.name || prettyName(u), url: u, hide: !nm };
+          syncTv(favs[i]);
           saveFavs(); renderGrid(); closeSheet(); setFocus($$('.tile')[i]);
         });
         chainFields(['#eName', '#eUrl'], '#bSave');
@@ -280,7 +327,7 @@
       }).join('') + '</div>';
     }
     openSheet(
-      '<h3>Impostazioni</h3><p class="sub">ONDA 1.1 · blocco pubblicità e popup integrato</p>' +
+      '<h3>Impostazioni</h3><p class="sub">ONDA Browser 1.3 · blocco pubblicità e popup integrato</p>' +
       '<div class="setrow"><span>Motore di ricerca</span>' + seg('engine', [['google', 'Google'], ['duckduckgo', 'DuckDuckGo'], ['bing', 'Bing']]) + '</div>' +
       '<div class="setrow"><span>Blocco pubblicità</span>' + seg('adblock', [['true', 'Attivo'], ['false', 'Disattivato']]) + '</div>' +
       (prefs.hasSmarttube === 'true' ? '<div class="setrow"><span>YouTube si apre con</span>' + seg('smarttube', [['true', 'SmartTube 4K'], ['false', 'ONDA']]) + '</div>' : '') +
@@ -411,12 +458,14 @@
     });
   }
 
+  var HINT = 'Tieni premuto <b>OK</b> su un preferito per le opzioni · <b>Indietro</b> durante la navigazione per il menu';
+  $('#hint').innerHTML = HINT;
   function toggleEdit() {
     editing = !editing;
     document.body.classList.toggle('editing', editing);
     $('#btnEdit span').textContent = editing ? 'Fine' : 'Modifica';
     $('#hint').innerHTML = editing ? 'Premi <b>OK</b> su un preferito per spostarlo, rinominarlo o eliminarlo'
-      : 'Tieni premuto <b>Indietro</b> durante la navigazione per aprire il menu';
+      : HINT;
   }
 
   // ---------------- ricerca vocale ----------------

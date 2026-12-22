@@ -9,13 +9,14 @@
         <package android:name="org.smarttube.stable" />
         <package android:name="org.smarttube.beta" />
         <package android:name="com.teamsmart.videomanager.tv" />
+        <package android:name="com.onda.home" />
         <package android:name="com.google.android.katniss" />
         <package android:name="com.google.android.googlequicksearchbox" />
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
     <application
-        android:label="ONDA"
+        android:label="ONDA Browser"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
         android:hardwareAccelerated="true"
