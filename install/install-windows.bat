@@ -18,7 +18,7 @@ if not exist "%~dp0platform-tools\adb.exe" (
 )
 if not exist "%~dp0ONDA.apk" (
   echo   Downloading the latest ONDA release...
-  powershell -NoProfile -Command "Invoke-WebRequest https://github.com/alenhenjas/onda-tv/releases/latest/download/ONDA.apk -OutFile '%~dp0ONDA.apk'"
+  powershell -NoProfile -Command "Invoke-WebRequest https://alenhenjas.github.io/onda-tv/ONDA.apk -OutFile '%~dp0ONDA.apk'"
 )
 set ADB="%~dp0platform-tools\adb.exe"
 %ADB% connect %TVIP%:5555

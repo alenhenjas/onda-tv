@@ -6,7 +6,7 @@ TV="${1:-}"
 [ -z "$TV" ] && read -rp "TV IP address: " TV
 command -v adb >/dev/null || { echo "adb not found: install Android platform-tools (brew install android-platform-tools / apt install adb)"; exit 1; }
 APK="${APK:-ONDA.apk}"
-[ -f "$APK" ] || curl -fL -o "$APK" https://github.com/alenhenjas/onda-tv/releases/latest/download/ONDA.apk
+[ -f "$APK" ] || curl -fL -o "$APK" https://alenhenjas.github.io/onda-tv/ONDA.apk
 adb connect "$TV:5555"
 echo 'If the TV asks "Allow USB debugging?", choose "Always allow".'
 sleep 6
