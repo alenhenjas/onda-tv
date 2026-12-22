@@ -71,4 +71,20 @@ ax.set_xscale('log'); ax.set_xlabel('Number of rules (log scale)')
 for b in bars: ax.text(b.get_width() * 1.15, b.get_y() + b.get_height()/2, f'{int(b.get_width()):,}', va='center', fontsize=10.5, color=TXT)
 ax.set_xlim(500, max(vals) * 6); ax.grid(axis='x', color=GRID); ax.grid(axis='y', visible=False)
 finish(fig, ax, 'Content-blocking engine: rule layers', 'Built at compile time by tools/build_filters.py from public, maintained lists', 'chart_blocking.png')
+
+# 5) onda tv: settings redraw, slow frames before/after the rewrite
+ot = D['ondatv_settings']; a, b = ot['recording']; nr = ot['no_recording_1_3_0']
+fig, (ax, ax2) = plt.subplots(1, 2, figsize=(11, 5), gridspec_kw={'width_ratios': [1.15, 1]}); fig.subplots_adjust(top=0.72, bottom=0.12, left=0.07, right=0.97, wspace=0.2)
+for i, (m, c, l) in enumerate([(a, S2, '1.2.0'), (b, S1, '1.3.0')]):
+    bs = ax.bar([k + (i - .5) * .38 for k in range(2)], [m['p90'], m['p99']], .36, color=c, label=l)
+    for r in bs: ax.text(r.get_x() + r.get_width()/2, r.get_height() + 3, f'{r.get_height():.0f}', ha='center', fontsize=11, color=TXT)
+ax.set_xticks([0, 1]); ax.set_xticklabels(['90th percentile', '99th percentile']); ax.set_ylabel('Frame time (ms) · lower is better'); ax.set_ylim(0, 175)
+ax.set_title('Slow frames, screen recorder running', loc='left', fontsize=12, color=TXT2); ax.legend(frameon=False, loc='upper left', ncol=2)
+ks = ['p50', 'p90', 'p95', 'p99']; bs = ax2.bar(ks, [nr[k] for k in ks], .55, color=S1)
+for r in bs: ax2.text(r.get_x() + r.get_width()/2, r.get_height() + 1, f'{r.get_height():.0f}', ha='center', fontsize=11, color=TXT)
+ax2.axhline(16.7, color=S3, linewidth=2, linestyle=(0, (4, 3))); ax2.text(-0.42, 18.4, '60 fps budget', ha='left', color=S3, fontsize=10); ax2.set_ylim(0, 58)
+ax2.set_title('1.3.0 in normal use, no recorder', loc='left', fontsize=12, color=TXT2)
+for s in ['top', 'right']: ax2.spines[s].set_visible(False)
+ax2.grid(axis='y', color=GRID, linewidth=0.8); ax2.set_axisbelow(True)
+finish(fig, ax, 'ONDA TV: redrawing the settings', 'dumpsys gfxinfo while scrolling and opening pages on the TCL 50Q7C', 'chart_ondatv_settings.png')
 print('ok')

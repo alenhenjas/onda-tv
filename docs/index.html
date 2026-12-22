@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ONDA — browser for Android TV · Install</title>
-<meta name="description" content="ONDA: a fast, ad-free web browser for Android TV and Google TV. By Alen Henjas.">
+<title>ONDA — browser and home screen for Android TV</title>
+<meta name="description" content="ONDA Browser and ONDA TV: an ad-free web browser and an ad-free home screen for Android TV and Google TV. By Alen Henjas.">
+<meta property="og:title" content="ONDA — browser and home screen for Android TV">
+<meta property="og:image" content="https://alenhenjas.github.io/onda-tv/images/hero_suite.jpg">
 <link rel="icon" href="images/logo.png">
 <style>
   :root { color-scheme: dark; --blue:#338ced; --txt:#eef1f8; --dim:#9aa3b8; }
@@ -19,8 +21,15 @@
   .tag { color: var(--dim); font-size: 18px; margin: 4px 0 0; }
   .glass { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); border-radius: 24px;
            box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 20px 50px rgba(0,0,0,0.35); }
-  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; margin-top: 36px; align-items: center; }
-  .hero img.shot { width: 100%; border-radius: 18px; display: block; }
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
+  .apps .shot { width: 100%; border-radius: 14px; display: block; }
+  .apps h2 { margin: 20px 0 4px; font-size: 26px; }
+  .apps p { margin: 0 0 18px; color: #c4cbdc; }
+  .apps .meta { margin: 12px 0 0; color: var(--dim); }
+  .wide { width: 100%; border-radius: 18px; display: block; border: 1px solid rgba(255,255,255,0.16); }
+  .links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+  .links .btn { margin: 0; }
+  li a { color: #8fc3ff; }
   .card { padding: 28px; }
   .btn { display: block; text-align: center; text-decoration: none; color: #fff; font-weight: 700; font-size: 24px;
          padding: 20px 24px; border-radius: 18px; background: linear-gradient(180deg, #4aa0ff, #1f6fd6);
@@ -38,7 +47,7 @@
   .qr img { width: 130px; border-radius: 12px; background: #fff; padding: 6px; }
   footer { margin-top: 48px; color: var(--dim); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
   footer a { color: var(--txt); }
-  @media (max-width: 800px) { .hero, .grid { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+  @media (max-width: 800px) { .apps, .grid, .links { grid-template-columns: 1fr; } .qr { flex-direction: column; align-items: flex-start; } h1 { font-size: 34px; } }
 </style>
 </head>
 <body>
@@ -47,17 +56,24 @@
     <img src="images/logo.png" alt="ONDA logo">
     <div>
       <h1>ONDA</h1>
-      <p class="tag">A fast, ad-free web browser designed for the TV remote.</p>
+      <p class="tag">An ad-free browser and an ad-free home screen for Android TV, made for the remote.</p>
     </div>
   </header>
 
-  <section class="hero">
-    <img class="shot glass" src="images/tv_home.jpg" alt="ONDA home screen on a Google TV">
+  <section class="apps">
     <div class="glass card">
-      <a class="btn" id="dl" href="ONDA.apk" autofocus>⬇ Install ONDA</a>
-      <a class="btn alt" href="https://github.com/alenhenjas/onda-tv">Source code on GitHub</a>
-      <a class="btn alt" href="https://paypal.me/AlenHenjas">♥ Support with PayPal</a>
-      <p class="meta" id="ver">Android TV / Google TV 7.0+ · free and open source (GPL-3.0)</p>
+      <img class="shot" src="images/tv_home.jpg" alt="ONDA Browser on a Google TV">
+      <h2>ONDA Browser</h2>
+      <p>Any website without ads, pop-ups or a mouse.</p>
+      <a class="btn" id="dl" href="ONDA.apk" autofocus>Install ONDA Browser</a>
+      <p class="meta">Version 1.3.0 · 7.3 MB · Android TV 7.0+</p>
+    </div>
+    <div class="glass card">
+      <img class="shot" src="images/ondatv_home.jpg" alt="ONDA TV home screen">
+      <h2>ONDA TV</h2>
+      <p>Your apps, sites and HDMI inputs. Nothing else.</p>
+      <a class="btn" href="ONDA-TV.apk">Install ONDA TV</a>
+      <p class="meta">Version 1.3.0 · 0.3 MB · Google TV, Android 9+ · tested on TCL 50Q7C</p>
     </div>
   </section>
 
@@ -67,33 +83,39 @@
       <li>Install <b>Downloader</b> (by AFTVnews) from the Play Store on your TV.</li>
       <li>Allow it to install apps: <i>Settings → Apps → Security &amp; restrictions → Unknown sources → Downloader</i>.</li>
       <li>In Downloader type <code>alenhenjas.github.io/onda-tv</code> and press <b>Go</b>.</li>
-      <li>Press <b>Install ONDA</b>, then <b>Install</b> when Android asks.</li>
+      <li>Choose an app above, then <b>Install</b> when Android asks.</li>
+      <li>Only for ONDA TV: enable <i>Settings → System → Accessibility → ONDA TV</i>. If your TV does not allow it, use the <a href="https://github.com/alenhenjas/onda-tv#onda-tv-1">installer from a PC</a>.</li>
     </ol>
     <img src="images/qr_install.png" alt="QR code to this page">
   </div>
 
+  <h2>The TV settings, before and after</h2>
+  <img class="wide" src="images/ondatv_before_after.jpg" alt="TV settings: original and with ONDA TV">
+
   <h2>What you get</h2>
   <div class="grid">
-    <div class="glass card"><h3>🛡️ No ads, no pop-ups</h3><p>258k blocked domains, URL and cosmetic rules from EasyList, HaGeZi and StevenBlack. Pop-ups only open when you click.</p></div>
-    <div class="glass card"><h3>🖱️ Made for the remote</h3><p>A smooth glass pointer that scrolls at the edges and hides itself, or classic arrow navigation.</p></div>
-    <div class="glass card"><h3>▶️ 4K YouTube</h3><p>Opens YouTube in SmartTube when installed (4K60 AV1 + HDR), otherwise in YouTube TV without ads.</p></div>
-    <div class="glass card"><h3>🎙️ Voice search</h3><p>Uses your TV's Google speech service, with live results while you speak.</p></div>
-    <div class="glass card"><h3>🎬 Video remote</h3><p>Pause, seek, speed, quality, audio and subtitles on any HTML5 player.</p></div>
-    <div class="glass card"><h3>📶 Speedtest</h3><p>Download, upload, ping and jitter right from the home screen.</p></div>
+    <div class="glass card"><h3>No ads, no pop-ups</h3><p>258k blocked domains, URL and cosmetic rules from EasyList, HaGeZi and StevenBlack. Pop-ups open only when you click.</p></div>
+    <div class="glass card"><h3>Made for the remote</h3><p>A glass pointer that scrolls at the edges and hides itself, or classic arrow navigation.</p></div>
+    <div class="glass card"><h3>Video remote</h3><p>Pause, seek, speed, quality, audio and subtitles on HTML5 players. YouTube in 4K through SmartTube.</p></div>
+    <div class="glass card"><h3>A home that is yours</h3><p>Only the apps you choose, HDMI inputs with the name of the device, and the sites you pin from the browser.</p></div>
+    <div class="glass card"><h3>Settings in glass</h3><p>The original settings app keeps doing the work. ONDA TV redraws its pages on top.</p></div>
+    <div class="glass card"><h3>Reversible</h3><p>Google's home stays installed. Turn ONDA TV off and the TV behaves as before.</p></div>
+  </div>
+
+  <h2>How it works</h2>
+  <img class="wide" src="images/arch_system.jpg" alt="System overview of the two apps">
+  <div class="links">
+    <a class="btn alt" href="https://github.com/alenhenjas/onda-tv">Source code</a>
+    <a class="btn alt" href="https://github.com/alenhenjas/onda-tv/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+    <a class="btn alt" href="https://github.com/alenhenjas/onda-tv/blob/main/docs/DEVLOG.md">Dev log</a>
+    <a class="btn alt" href="https://paypal.me/AlenHenjas">Support with PayPal</a>
   </div>
 
   <footer>
-    <span>© 2026 Alen Henjas · GPL-3.0 · not affiliated with Google, YouTube or TV makers</span>
-    <span><a href="https://github.com/alenhenjas/onda-tv/releases">All releases</a> · <a href="https://github.com/alenhenjas/onda-tv/blob/main/docs/DEVLOG.md">Dev log</a></span>
+    <span>© 2026 Alen Henjas · GPL-3.0 · not affiliated with Google, YouTube, TV makers or the apps shown</span>
+    <span><a href="https://github.com/alenhenjas/onda-tv/releases">All releases</a></span>
   </footer>
 </main>
-<script>
-  // mostra versione e dimensione dell'ultima release (se l'API risponde)
-  fetch('https://api.github.com/repos/alenhenjas/onda-tv/releases/latest').then(function (r) { return r.json(); }).then(function (j) {
-    var a = (j.assets || []).filter(function (x) { return /\.apk$/.test(x.name); })[0];
-    if (j.tag_name && a) document.getElementById('ver').textContent = 'Version ' + j.tag_name + ' · ' + (a.size / 1048576).toFixed(1) + ' MB · Android TV 7.0+ · GPL-3.0';
-  }).catch(function () {});
-  document.getElementById('dl').focus();
-</script>
+<script>document.getElementById('dl').focus();</script>
 </body>
 </html>

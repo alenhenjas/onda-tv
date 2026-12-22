@@ -1,6 +1,15 @@
 # ONDA — Architecture
 
-ONDA is a single-activity Android TV app. A native Java shell hosts one `WebView` (plus child WebViews for pop-up tabs) and talks to JavaScript injected into every page through a small bridge. The UI of the app itself (home, menu, speedtest) is also HTML, served from the APK through `WebViewAssetLoader`.
+ONDA is made of two independent Android TV apps in one repository:
+
+- **ONDA Browser** (`app/`, `com.onda.tv`), covered by sections 1 to 9 of this page;
+- **ONDA TV** (`launcher/`, `com.onda.home`), the home screen, with its own page: [ONDA TV internals](ONDA-TV.md).
+
+<img src="images/arch_system.jpg" alt="System overview: hardware, the two apps and the stock system">
+
+Section 10 describes how the two apps talk to each other. What each one stores is in the [data model](DATA_MODEL.md).
+
+ONDA Browser is a single-activity Android TV app. A native Java shell hosts one `WebView` (plus child WebViews for pop-up tabs) and talks to JavaScript injected into every page through a small bridge. The UI of the app itself (home, menu, speedtest) is also HTML, served from the APK through `WebViewAssetLoader`.
 
 ## 1. Component map
 
@@ -38,10 +47,11 @@ flowchart LR
 
 | Component | Size | Responsibility |
 |---|---|---|
-| `MainActivity.java` | ~1,200 lines | Navigation modes, URL routing, WebView clients, bridge, pointer loop, menu overlay, voice |
+| `MainActivity.java` | ~1,500 lines | Navigation modes, URL routing, WebView clients, bridge, pointer loop, menu overlay, voice |
 | `CursorView.java` | small | Draws the glass pointer, hotspot, press animation |
 | `AdBlocker.java` | small | Loads the domain list off the UI thread; suffix lookup per request |
 | `Filters.java` | small | Path rules and per-host cosmetic CSS |
+| `TvHome.java` | small | Adds, removes and lists the sites pinned to the ONDA TV home |
 | `nav.js` | ~43 KB | Spatial navigation, scopes, `<select>` picker, universal video remote |
 | `sites.js` | — | YouTube ad-payload pruning, account/guest skip, Google pop-up and consent handling |
 | `tools/build_filters.py` | — | Compiles upstream filter lists into the three asset files at build time |
@@ -129,7 +139,7 @@ sequenceDiagram
     A->>C: start frame loop
     loop every vsync
         C->>A: doFrame(t)
-        A->>A: speed = 140 dp/s for 0.25 s, then up to 1200 dp/s; step = speed·dt
+        A->>A: speed = 140 dp/s for 0.25 s, then up to 1200 dp/s, step = speed·dt
         A->>V: moveTo(x, y)
         A->>W: MotionEvent HOVER_MOVE
         alt pointer at an edge
@@ -197,7 +207,36 @@ flowchart LR
     PY --> A3["cosmetic_generic.css<br/>13,457 selectors"]
     PY --> A4["cosmetic_specific.txt<br/>19,439 rules"]
     A1 & A2 & A3 & A4 --> G["Gradle assembleRelease"]
-    G --> APK["ONDA.apk (signed)"]
+    G --> APK["ONDA.apk (browser)"]
+    G --> APK2["ONDA-TV.apk (home, no filter lists)"]
 ```
 
 The generated files are not committed: the Gradle task `buildFilters` regenerates them on the first build, so every release ships the current lists.
+
+## 10. Browser ↔ TV home
+
+```mermaid
+flowchart LR
+    subgraph B["ONDA Browser"]
+        F["favourite"] --> T["TvHome<br/>downloads the icon"]
+        O["MainActivity<br/>OPEN_LINK"]
+    end
+    subgraph L["ONDA TV"]
+        P{"LinksProvider<br/>same signature?"}
+        S["links + icon on disk"]
+        H["tile on the home"]
+    end
+    T -- "call add / remove / list" --> P
+    P -- no --> X["SecurityException"]
+    P -- yes --> S --> H
+    H -- "explicit intent + url" --> O
+```
+
+Design choices:
+
+- **A provider with `call()` instead of a broadcast.** The browser gets an answer, so it can say whether the site was really added, and `list` shows the right menu entry (*add* or *remove*).
+- **Signature check in code.** The provider is exported because the two apps are different packages. `checkSignatures` on the caller's uid makes it usable only by apps signed with my key.
+- **The link opens inside the browser.** Content blocking, pop-up control and sign-ins are the browser's, so a pinned site behaves exactly like one opened from its favourites. Reopening the same link resumes where it was; Back on its first page returns to the TV home.
+- **Only `http(s)` addresses and `onda:speedtest`** are accepted on both sides.
+
+If ONDA TV is not installed the call fails silently and the browser hides the option.

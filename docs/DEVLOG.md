@@ -4,6 +4,8 @@
 
 This is the story of how ONDA went from an idea to an app I use every day on my TV, written as it happened: what I wanted, what broke, how I found out and what I changed. The code was written with an AI coding assistant under my direction; the testing, the decisions and every "this is not good enough yet" came from me sitting in front of the TV with the remote.
 
+*Stages 0 to 16 are about ONDA Browser, 17 to 21 about ONDA TV, the home screen that came later.*
+
 **Test device:** TCL 50Q7C · Google TV · Android 14 · MediaTek MT5896 · panel 3840×2160, UI 1920×1080 at 320 dpi.
 **Setup:** builds were installed over Wi-Fi with `adb`, driven from my Windows PC through a small PowerShell bridge script, so every change could be tested on the real TV within a minute.
 
@@ -226,11 +228,76 @@ After a day of real use on two devices (the TCL TV and a Xiaomi TV Box S, where 
 
 <p align="center"><img src="images/intro.gif" width="720" alt="ONDA startup animation"></p>
 
+## Stage 17 — A home without ads: ONDA TV
+
+**Problem:** the browser was clean, but the TV still opened on a home screen made mostly of advertising.
+
+**Requirement I set:** only the apps I choose, the HDMI inputs and the TV functions, in the same glass style as the browser. Nothing of the original system may break.
+
+**First decision: do not replace the system home.** Disabling Google's launcher would also remove the quick panel and part of the power-on flow, with the risk of a TV that is hard to recover. ONDA TV leaves it installed and steps in front of it with an accessibility service that catches the Home key. Turning the service off restores the TV.
+
+**Second decision: one view, no libraries.** The home is drawn on a single `Canvas`. Tile artwork, shadows and glass panes are prepared once as GPU bitmaps, and each frame only moves them.
+
+The inputs come from `TvInputManager`: port, name of the connected device ("PS5") and a dot when there is a signal.
+
+## Stage 18 — Sites on the TV home
+
+**Requirement:** hold OK on a favourite in the browser and find it on the TV home, with sign-in and ad blocking exactly as in the browser.
+
+The browser downloads the icon and sends name, address and icon to a `ContentProvider` in ONDA TV, which accepts only callers signed with the same key. The tile opens the address inside the browser, so nothing is duplicated.
+
+In the same release I extended the YouTube pruning. Sponsored tiles still appeared in the feeds, so `sites.js` now cleans home, search, suggestions and Shorts, not only the player.
+
+## Stage 19 — Closing apps and surviving a power cycle
+
+**Close an app completely.** Android does not allow this to normal apps. ONDA TV opens the app's page in the settings behind an opaque cover and presses *Force stop*. It checks the package name on the page before pressing anything.
+
+**Come back after a power-on.** The service reopens ONDA TV when the screen turns on. On this TV that was not enough: a manufacturer permission, `AUTO_START`, stopped the app from starting by itself. The installer now grants it.
+
+**Names.** With two apps, "ONDA" was ambiguous. I chose **ONDA Browser** and **ONDA TV**.
+
+## Stage 20 — The settings, in glass
+
+**Requirement:** all the TV settings, identical in content, in the ONDA style.
+
+Rebuilding them was not realistic: there are too many options and some exist only on TCL TVs. The idea that worked is to **keep the original app running and redraw it**. It receives the keys and applies the changes; ONDA TV reads its accessibility tree and paints the same items on top. Pages with a password stay original.
+
+Version 1.2.0 worked, but in daily use it was not good enough.
+
+## Stage 21 — 1.3.0: rewriting the redraw
+
+**What I saw as a user:** lag, screens on top of other screens, rows disappearing.
+
+**Method:** record the screen while a script presses the keys, then look at the video five frames per second next to the `gfxinfo` numbers. The defects were too quick to describe and easy to see in a contact sheet.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| An old settings page over the home | A slow read finished after the settings were closed | Reads carry an epoch; old ones are discarded |
+| Rows on top of each other | Each row animated on its own towards its new position | The list moves with one shared offset |
+| Half pages, missing rows | The tree was read during a scroll | Incomplete pages are shown only if two reads in a row are identical |
+| Lag | About 25 reads per second slowed down the original app too | Four reads per key press; rows recorded once and then only moved |
+| A flash of the original grey page | The cover was removed before knowing what was behind | The cover stays until the next screen is known |
+
+### The bug that was not where I was looking
+
+After all this, two rows still vanished in one page. I assumed the TV was reporting them late and added a recovery from the previous read. It changed nothing. A trace showed that **the reads were complete: my own drawing was losing the rows**. While the highlight covers a row, its node was skipped for one frame, and Android throws away the content of a `RenderNode` that leaves the tree. The fix keeps every node in the tree, transparent when it is covered. I removed the useless recovery code.
+
+### The test that switched off the Wi-Fi
+
+During one run the TV disappeared from the network. The script passed through the *Network* page, where the first item is the Wi-Fi switch, and a key arrived one page late. The TV's log confirmed it. Since then the test script waits for the expected page **and** the expected row before pressing OK, stops if they do not match, and avoids that page.
+
+### Result
+
+No overlaps, gaps or flashes in the recordings of the main settings pages, 4.7% janky frames in normal use and a median frame of 12 ms. Numbers and limits are in [PERFORMANCE.md](PERFORMANCE.md#onda-tv-redrawing-the-settings).
+
 ## What I learned
 
 - **Measure on the real device.** Effects that look free on a laptop (blur, shadows) cost a lot on a TV chip, and removing something "obviously expensive" made it worse.
 - **Threads matter.** A single WebView call from the wrong thread was enough to crash the app on one specific kind of link.
 - **Blocking is about intent.** Blocking all pop-ups is easy and breaks the web; telling a user's click from an automatic redirect is what makes it usable.
+- **Look at the evidence before fixing.** The missing rows were in my code, not in the TV. A trace would have saved me a wrong fix.
+- **An automated test must know where it is.** Pressing keys on a timer is fine until the first delay.
+- **Building on the system beats replacing it.** The stock home and settings still do their job, and ONDA TV can be switched off at any time.
 - **The remote is not a mouse.** The best input model depends on the site: TV interfaces want arrows, the open web wants a pointer.
 
 ## Next
@@ -238,4 +305,5 @@ After a day of real use on two devices (the TCL TV and a Xiaomi TV Box S, where 
 - [ ] English interface (the UI and voice language are Italian for now)
 - [ ] Tabs overview and bookmarks editor on the TV
 - [ ] Automatic filter-list updates without a new release
+- [ ] ONDA TV: test the glass settings on other brands, and redraw TCL's help boxes
 - [ ] Test on more devices (Chromecast with Google TV, NVIDIA Shield, Fire TV)

@@ -80,5 +80,33 @@
       "name": "URL / path rules",
       "count": 1918
     }
-  ]
+  ],
+  "_note_ondatv": "ONDA TV settings redraw, same TCL 50Q7C, 2026-12-22, dumpsys gfxinfo com.onda.home. The 1.2.0 and 1.3.0 runs with screenrecord active used similar but not identical key sequences: compare the order of magnitude, not the last digit.",
+  "ondatv_settings": {
+    "recording": [
+      {
+        "version": "1.2.0",
+        "p90": 65,
+        "p99": 150,
+        "janky_pct": 15.8
+      },
+      {
+        "version": "1.3.0",
+        "p50": 20,
+        "p90": 42,
+        "p95": 53,
+        "p99": 89,
+        "janky_pct": 15.49
+      }
+    ],
+    "no_recording_1_3_0": {
+      "p50": 12,
+      "p90": 23,
+      "p95": 34,
+      "p99": 48,
+      "janky_pct": 4.72,
+      "tree_reads": 97,
+      "median_read_ms": 79
+    }
+  }
 }

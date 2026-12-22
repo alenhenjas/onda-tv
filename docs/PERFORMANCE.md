@@ -1,5 +1,7 @@
 # ONDA — Performance
 
+[Browser](#home-screen-frame-time) · [ONDA TV settings](#onda-tv-redrawing-the-settings)
+
 All numbers in this page were measured on real hardware, not in an emulator.
 
 | | |
@@ -58,8 +60,32 @@ step (px)    = speed × density × frame_dt      (frame_dt capped at 50 ms)
 
 The domain check is a hash lookup per domain label, so its cost per request does not grow with the size of the list. The list is loaded on a background thread at startup.
 
+## ONDA TV: redrawing the settings
+
+![Settings redraw chart](images/chart_ondatv_settings.png)
+
+| Run | p50 | p90 | p95 | p99 | Janky frames |
+|---|---|---|---|---|---|
+| 1.2.0, screen recorder on | – | 65 ms | – | 150 ms | 15.8% |
+| 1.3.0, screen recorder on | 20 ms | 42 ms | 53 ms | 89 ms | 15.5% |
+| **1.3.0, normal use** | **12 ms** | **23 ms** | **34 ms** | **48 ms** | **4.7%** |
+
+How to read it:
+
+- The test opens the settings, scrolls lists quickly, enters four pages and goes back, driven by a script that runs on the TV. `dumpsys gfxinfo com.onda.home` is reset at the start.
+- The two recorded runs used similar key sequences, not identical ones. The slowest frames improved clearly; the share of janky frames did not, because the recorder itself keeps the GPU and the encoder busy.
+- Without the recorder, which is how the TV is used, half of the frames are ready within 12 ms. The slow ones happen when a page is opened and its rows are recorded for the first time.
+
+What changed between the two versions:
+
+| | 1.2.0 | 1.3.0 |
+|---|---|---|
+| Reads of the settings tree | about 25 per second | 97 in a test of about 30 s |
+| Row content | text laid out at every frame | recorded once per row, then moved |
+| Opening the settings | empty screen for about 1 s | outline at once; the known page at once from the second time |
+
 ## APK size
 
 ![APK composition](images/chart_apk.png)
 
-The signed release APK is **7.2 MB**. The largest part is the domain blocklist (text, stored uncompressed so it can be read quickly).
+The signed APK of ONDA Browser is **7.3 MB**. The largest part is the domain blocklist (text, stored uncompressed so it can be read quickly). ONDA TV is **0.3 MB**: it has no libraries and no filter lists.
