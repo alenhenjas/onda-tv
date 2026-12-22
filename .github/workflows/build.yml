@@ -19,9 +19,11 @@ jobs:
         with:
           python-version: '3.12'
       # l'Android SDK è già presente sui runner ubuntu-latest (ANDROID_HOME)
-      - name: Build (debug-signed release)
+      - name: Build both apps (debug-signed release)
         run: ./gradlew --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: ONDA-ci
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            launcher/build/outputs/apk/release/*.apk

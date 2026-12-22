@@ -1,4 +1,5 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "ONDA"
-include ':app'
+include ':app'       // ONDA Browser (com.onda.tv)
+include ':launcher'  // ONDA TV, the home screen (com.onda.home)
