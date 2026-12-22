@@ -73,7 +73,7 @@ The id is **derived from the address** (`"web:" + UUID.nameUUIDFromBytes(url)`),
 
 ## 3. Compiled filter lists
 
-`tools/build_filters.py` turns the public lists into four files made to be loaded fast:
+`tools/build_filters.py` turns the public lists into five files made to be loaded fast:
 
 | File | One line is | In memory |
 |---|---|---|
